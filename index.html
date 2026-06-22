@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WC26 Predictor</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;600&display=swap');
+:root{--red:#D9232D;--red-dark:#a81a22;--red-glow:rgba(217,35,45,0.15);--black:#0A0A0A;--dark:#111111;--card:#181818;--card2:#202020;--border:#2a2a2a;--border2:#333333;--text:#F0F0F0;--muted:#888888;--muted2:#555555;--win:#22c55e;--loss:#ef4444;--draw:#f59e0b;--white:#ffffff;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--black);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5;}
+::-webkit-scrollbar{width:6px;}::-webkit-scrollbar-track{background:var(--dark);}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+#auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;}
+.auth-card{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:48px 40px;width:100%;max-width:400px;}
+.auth-eyebrow{font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--red);margin-bottom:10px;}
+.auth-title{font-family:'Anton',sans-serif;font-size:52px;line-height:0.95;margin-bottom:8px;color:var(--white);}
+.auth-title .accent{color:var(--red);}
+.auth-sub{color:var(--muted);font-size:13px;margin-bottom:28px;padding-bottom:24px;border-bottom:1px solid var(--border);}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.field input,.field select,.field textarea{width:100%;background:var(--black);border:1px solid var(--border2);border-radius:3px;padding:10px 14px;color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;}
+.field input:focus,.field select:focus{outline:none;border-color:var(--red);}
+.field select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23888' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border-radius:3px;font-family:'DM Sans',sans-serif;font-weight:600;font-size:13px;cursor:pointer;border:none;transition:all 0.15s;white-space:nowrap;}
+.btn-red{background:var(--red);color:#fff;}.btn-red:hover{background:var(--red-dark);}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border2);}.btn-outline:hover{border-color:var(--red);color:var(--red);}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}.btn-ghost:hover{color:var(--text);}
+.btn-dark{background:var(--card2);color:var(--text);border:1px solid var(--border);}
+.btn-full{width:100%;}.btn-sm{padding:7px 14px;font-size:12px;}.btn-xs{padding:4px 9px;font-size:11px;}
+.auth-switch{margin-top:16px;text-align:center;font-size:13px;color:var(--muted);}
+.auth-switch a{color:var(--red);cursor:pointer;font-weight:600;}
+.msg{padding:9px 13px;border-radius:3px;font-size:13px;margin-bottom:12px;}
+.msg-error{background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;}
+.msg-success{background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:#86efac;}
+#app-screen{display:none;min-height:100vh;}
+.topnav{background:var(--dark);border-bottom:2px solid var(--red);height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;position:sticky;top:0;z-index:200;}
+.topnav-brand{font-family:'Anton',sans-serif;font-size:24px;color:var(--white);}
+.topnav-brand .accent{color:var(--red);}
+.topnav-right{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);}
+.tabnav{background:var(--dark);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 4px;overflow-x:auto;scrollbar-width:none;}
+.tabnav::-webkit-scrollbar{display:none;}
+.tabnav-btn{flex-shrink:0;padding:0 14px;height:44px;display:flex;align-items:center;font-family:'DM Sans',sans-serif;font-weight:600;font-size:12px;color:var(--muted);cursor:pointer;border:none;background:none;border-bottom:3px solid transparent;margin-bottom:-1px;transition:all 0.15s;text-transform:uppercase;}
+.tabnav-btn.active{color:var(--white);border-bottom-color:var(--red);}
+.page{display:none;padding:20px;max-width:1200px;margin:0 auto;}.page.active{display:block;}
+.sec-title{font-family:'Anton',sans-serif;font-size:18px;color:var(--white);}
+.sec-sub{font-size:12px;color:var(--muted);margin-top:2px;}
+.sec-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:18px;}
+.card2{background:var(--card2);}
+.insight{background:var(--card2);border-left:3px solid var(--red);border-radius:0 3px 3px 0;padding:11px 14px;margin-bottom:14px;}
+.insight-label{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);margin-bottom:3px;}
+.insight-text{font-size:13px;line-height:1.55;}
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:2px;font-size:10px;font-weight:700;letter-spacing:0.8px;text-transform:uppercase;}
+.badge-red{background:rgba(217,35,45,0.15);color:var(--red);border:1px solid rgba(217,35,45,0.25);}
+.badge-green{background:rgba(34,197,94,0.12);color:var(--win);border:1px solid rgba(34,197,94,0.25);}
+.badge-gray{background:rgba(136,136,136,0.1);color:var(--muted);border:1px solid var(--border);}
+.badge-blue{background:rgba(59,130,246,0.12);color:#60a5fa;border:1px solid rgba(59,130,246,0.25);}
+.badge-yellow{background:rgba(245,158,11,0.12);color:var(--draw);border:1px solid rgba(245,158,11,0.25);}
+.mb8{margin-bottom:8px;}.mb14{margin-bottom:14px;}.mb20{margin-bottom:20px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--card2);border:1px solid var(--border2);border-left:3px solid var(--red);border-radius:3px;padding:11px 18px;font-size:13px;font-weight:600;z-index:999;transform:translateY(60px);opacity:0;transition:all 0.2s;pointer-events:none;}
+#toast.show{transform:translateY(0);opacity:1;}
+#toast.ok{border-left-color:var(--win);}
+/* Stat cards */
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:16px 18px;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.s-red::before{background:var(--red);}.s-green::before{background:var(--win);}.s-blue::before{background:#3b82f6;}.s-yellow::before{background:var(--draw);}
+.stat-eye{font-size:10px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.stat-num{font-family:'Anton',sans-serif;font-size:38px;line-height:1;margin-bottom:3px;}
+.s-red .stat-num{color:var(--red);}.s-green .stat-num{color:var(--win);}.s-blue .stat-num{color:#3b82f6;}.s-yellow .stat-num{color:var(--draw);}
+.stat-foot{font-size:11px;color:var(--muted2);}
+/* Today match cards */
+.today-match{background:var(--card);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-bottom:8px;}
+.today-match.live-card{border-left:3px solid var(--red);}
+.today-match.done{border-left:3px solid var(--win);}
+.today-match.upcoming{border-left:3px solid var(--border2);}
+.tm-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:12px 16px;gap:8px;}
+.tm-team{font-weight:700;font-size:14px;}
+.tm-team.right{text-align:right;}
+.tm-center{text-align:center;min-width:90px;}
+.tm-score{font-family:'Anton',sans-serif;font-size:22px;color:var(--red);}
+.tm-time{font-size:11px;color:var(--muted2);font-weight:600;letter-spacing:1px;}
+.tm-pct-a{font-size:11px;color:#3b82f6;font-weight:700;}
+.tm-pct-b{font-size:11px;color:var(--red);font-weight:700;}
+.tm-pct-d{font-size:11px;color:var(--draw);font-weight:700;}
+.tm-bottom{padding:8px 16px 11px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);line-height:1.5;}
+.tm-bottom strong{color:var(--text);}
+/* Match selector */
+.ms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-bottom:16px;}
+.ms-card{background:var(--card);border:2px solid var(--border);border-radius:5px;padding:12px;cursor:pointer;transition:all 0.15s;}
+.ms-card:hover{border-color:var(--red);background:var(--card2);}
+.ms-card.selected{border-color:var(--red);background:var(--red-glow);}
+.ms-card.done{border-left:3px solid var(--win);}
+.ms-teams{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.ms-team{font-weight:700;font-size:13px;}
+.ms-score{font-family:'Anton',sans-serif;font-size:16px;color:var(--red);}
+.ms-vs{font-size:11px;font-weight:700;color:var(--muted2);letter-spacing:2px;}
+.ms-meta{font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;}
+/* Algo result */
+.prob-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;}
+.prob-label{width:95px;font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.prob-track{flex:1;height:7px;background:var(--card2);border-radius:2px;overflow:hidden;}
+.prob-fill{height:100%;border-radius:2px;transition:width 0.6s cubic-bezier(0.4,0,0.2,1);}
+.prob-fill-a{background:#3b82f6;}.prob-fill-d{background:var(--draw);}.prob-fill-b{background:var(--red);}
+.prob-pct{width:36px;text-align:right;font-family:'Anton',sans-serif;font-size:16px;}
+.sc3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+.sc{background:var(--card2);border:1px solid var(--border);border-radius:3px;padding:10px;text-align:center;}
+.sc-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+.sc-val{font-family:'Anton',sans-serif;font-size:16px;color:var(--red);}
+/* Winner opts */
+.wo-row{display:flex;gap:6px;margin-bottom:12px;}
+.wo{flex:1;padding:10px 6px;border-radius:3px;border:1px solid var(--border2);background:var(--black);color:var(--muted);cursor:pointer;font-size:13px;font-weight:600;text-align:center;transition:all 0.15s;}
+.wo:hover{border-color:var(--red);color:var(--text);}
+.wo.active{border-color:var(--red);background:var(--red-glow);color:var(--white);}
+.conf-row{display:flex;gap:5px;}
+.co{flex:1;padding:8px;border-radius:3px;border:1px solid var(--border2);background:var(--black);color:var(--muted);cursor:pointer;font-size:13px;font-weight:700;text-align:center;transition:all 0.15s;}
+.co.active{border-color:var(--red);background:var(--red-glow);color:var(--red);}
+/* Results */
+.date-hdr{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:10px 0 5px;border-bottom:1px solid var(--border);margin-bottom:5px;}
+.res-row{display:grid;grid-template-columns:1fr 64px 1fr 70px 72px;align-items:center;padding:8px 10px;background:var(--card);border:1px solid var(--border);border-left:3px solid var(--red);border-radius:4px;margin-bottom:4px;gap:8px;font-size:13px;}
+/* Bracket */
+.bracket-tabs{display:flex;margin-bottom:16px;border:1px solid var(--border);border-radius:4px;overflow:hidden;}
+.bt{flex:1;padding:10px;text-align:center;cursor:pointer;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;background:var(--card2);color:var(--muted);border:none;transition:all 0.15s;}
+.bt.active{background:var(--red);color:#fff;}
+.bracket-scroll{overflow-x:auto;padding-bottom:16px;}
+.bracket-rounds{display:flex;gap:14px;align-items:flex-start;}
+.brnd{display:flex;flex-direction:column;gap:5px;min-width:165px;}
+.brnd-label{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);margin-bottom:8px;text-align:center;}
+.bmatch{background:var(--card);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-bottom:3px;}
+.bteam{display:flex;align-items:center;justify-content:space-between;padding:6px 9px;font-size:11px;font-weight:600;border-bottom:1px solid var(--border);}
+.bteam:last-child{border-bottom:none;}
+.bteam.winner{background:var(--red-glow);color:var(--red);}
+.bteam.tbd{color:var(--muted2);font-style:italic;}
+.bpct{font-size:9px;color:var(--muted);flex-shrink:0;margin-left:4px;}
+/* User bracket */
+.ub-round{margin-bottom:20px;}
+.ub-round-label{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);margin-bottom:10px;}
+.ub-matches{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px;}
+.ub-match{background:var(--card);border:1px solid var(--border);border-radius:4px;padding:12px;}
+.ub-match-label{font-size:10px;color:var(--muted);margin-bottom:8px;}
+.ub-pick-row{display:flex;gap:6px;margin-bottom:6px;}
+.ub-pick{flex:1;padding:8px 6px;border-radius:3px;border:1px solid var(--border2);background:var(--black);color:var(--muted);cursor:pointer;font-size:12px;font-weight:600;text-align:center;transition:all 0.15s;}
+.ub-pick:hover{border-color:var(--red);color:var(--text);}
+.ub-pick.selected{border-color:var(--red);background:var(--red-glow);color:var(--white);}
+.ub-score-input{width:100%;background:var(--black);border:1px solid var(--border2);border-radius:3px;padding:6px 10px;color:var(--text);font-size:12px;font-family:'DM Sans',sans-serif;margin-top:5px;}
+.ub-score-input:focus{outline:none;border-color:var(--red);}
+/* Acc bars */
+.acc-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.acc-label{font-size:12px;font-weight:600;width:75px;}
+.acc-track{flex:1;height:6px;background:var(--card2);border-radius:2px;overflow:hidden;}
+.acc-fill{height:100%;border-radius:2px;}
+.acc-pct{font-size:13px;font-weight:700;width:36px;text-align:right;}
+/* Learning */
+.wt-row{display:grid;grid-template-columns:150px 1fr 50px 65px 55px;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);}
+.wt-row:last-child{border-bottom:none;}
+.wt-track{height:5px;background:var(--card2);border-radius:2px;overflow:hidden;}
+.wt-fill{height:100%;background:var(--red);border-radius:2px;}
+/* Live dot */
+.live-dot{display:inline-block;width:7px;height:7px;background:var(--red);border-radius:50%;animation:pulse 1s infinite;margin-right:5px;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:0.4;transform:scale(1.4);}}
+/* Modal */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:300;align-items:center;justify-content:center;padding:16px;}
+.overlay.open{display:flex;}
+.modal-box{background:var(--card);border:1px solid var(--border2);border-top:3px solid var(--red);border-radius:4px;padding:24px;width:100%;max-width:540px;max-height:88vh;overflow-y:auto;}
+.modal-title{font-family:'Anton',sans-serif;font-size:20px;margin-bottom:16px;color:var(--white);}
+.modal-actions{display:flex;gap:8px;margin-top:16px;}
+.empty{text-align:center;padding:48px 20px;color:var(--muted);}
+.loading{text-align:center;padding:32px;color:var(--muted);font-size:13px;}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-eyebrow">FIFA World Cup 2026</div>
+    <div class="auth-title">WC26<br><span class="accent">PREDICTOR</span></div>
+    <div class="auth-sub">Track your picks. Beat the algorithm.</div>
+    <div id="auth-msg"></div>
+    <div id="login-form">
+      <div class="field"><label>Email</label><input type="email" id="login-email" placeholder="you@email.com"></div>
+      <div class="field"><label>Password</label><input type="password" id="login-pw" placeholder="••••••••"></div>
+      <button class="btn btn-red btn-full" onclick="handleLogin()">Sign In</button>
+      <div class="auth-switch">No account? <a onclick="showSignup()">Create one</a></div>
+    </div>
+    <div id="signup-form" style="display:none">
+      <div class="field"><label>Email</label><input type="email" id="signup-email" placeholder="you@email.com"></div>
+      <div class="field"><label>Password</label><input type="password" id="signup-pw" placeholder="Min 6 chars"></div>
+      <button class="btn btn-red btn-full" onclick="handleSignup()">Create Account</button>
+      <div class="auth-switch">Have an account? <a onclick="showLogin()">Sign in</a></div>
+    </div>
+  </div>
+</div>
+<!-- APP -->
+<div id="app-screen">
+  <div class="topnav">
+    <div class="topnav-brand">WC26 <span class="accent">PREDICTOR</span></div>
+    <div class="topnav-right"><span id="user-email-disp"></span><button class="btn btn-ghost btn-sm" onclick="handleLogout()">Out</button></div>
+  </div>
+  <div class="tabnav">
+    <button class="tabnav-btn active" onclick="showPage('dashboard',this)">📊 Dashboard</button>
+    <button class="tabnav-btn" onclick="showPage('predictor',this)">⚡ Algorithm</button>
+    <button class="tabnav-btn" onclick="showPage('results',this)">📋 Results</button>
+    <button class="tabnav-btn" onclick="showPage('bracket',this)">🏆 Bracket</button>
+    <button class="tabnav-btn" onclick="showPage('learning',this)">🧠 Learning</button>
+    <button class="tabnav-btn" onclick="showPage('stats',this)">📈 My Stats</button>
+  </div>
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="stat-row mb20">
+      <div class="stat-card s-red"><div class="stat-eye">Your Correct</div><div class="stat-num" id="d-uc">0</div><div class="stat-foot" id="d-uc-sub">of 0 picks</div></div>
+      <div class="stat-card s-green"><div class="stat-eye">Your Accuracy</div><div class="stat-num" id="d-upct">—</div><div class="stat-foot">hit rate</div></div>
+      <div class="stat-card s-blue"><div class="stat-eye">Algo Correct</div><div class="stat-num" id="d-ac">0</div><div class="stat-foot" id="d-ac-sub">of 0 picks</div></div>
+      <div class="stat-card s-yellow"><div class="stat-eye">Leads By</div><div class="stat-num" id="d-lead">TIE</div><div class="stat-foot" id="d-lead-sub">All square</div></div>
+    </div>
+    <div class="g2 mb20">
+      <div class="card">
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Accuracy Battle</div>
+        <div class="acc-row"><div class="acc-label">You</div><div class="acc-track"><div class="acc-fill" id="ab-u" style="width:0%;background:var(--red)"></div></div><div class="acc-pct" id="ap-u" style="color:var(--red)">0%</div></div>
+        <div class="acc-row"><div class="acc-label">Algorithm</div><div class="acc-track"><div class="acc-fill" id="ab-a" style="width:0%;background:#3b82f6"></div></div><div class="acc-pct" id="ap-a" style="color:#3b82f6">0%</div></div>
+      </div>
+      <div class="card">
+        <div style="font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Points</div>
+        <div style="display:flex;gap:18px;align-items:flex-end">
+          <div><div style="font-size:10px;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:1px">You</div><div style="font-family:'Anton',sans-serif;font-size:38px;color:var(--red);line-height:1" id="d-upts">0</div></div>
+          <div style="color:var(--border2);font-size:18px;padding-bottom:3px">vs</div>
+          <div><div style="font-size:10px;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:1px">Algorithm</div><div style="font-family:'Anton',sans-serif;font-size:38px;color:#3b82f6;line-height:1" id="d-apts">0</div></div>
+        </div>
+        <div style="margin-top:12px;font-size:11px;color:var(--muted2)">Correct winner = 1pt · Exact score = 3pts</div>
+      </div>
+    </div>
+    <div id="live-section"></div>
+    <div id="today-section"></div>
+    <div id="dash-pred-panel"></div>
+    <div class="sec-header mb14"><div><div class="sec-title">Recent Results</div></div></div>
+    <div id="d-recent"><div class="loading">Loading...</div></div>
+  </div>
+  <!-- ALGORITHM -->
+  <div class="page" id="page-predictor">
+    <div id="lw-notice" style="display:none" class="insight mb14">
+      <div class="insight-label">🧠 Learned Weights Active</div>
+      <div class="insight-text" id="lw-text">Algorithm has self-adjusted from match results.</div>
+    </div>
+    <div class="sec-header mb14"><div><div class="sec-title">SELECT A MATCH</div><div class="sec-sub">Click any fixture — algorithm runs automatically with full context</div></div></div>
+    <div id="ms-container"><div class="loading">Loading...</div></div>
+    <div id="algo-result" style="margin-top:18px"></div>
+    <div id="user-pred-panel" style="display:none;margin-top:14px">
+      <div class="card">
+        <div style="font-family:'Anton',sans-serif;font-size:16px;margin-bottom:14px;color:var(--white)">YOUR PREDICTION</div>
+        <div style="margin-bottom:12px"><label style="display:block;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:7px">Who wins?</label>
+          <div class="wo-row">
+            <div class="wo" onclick="selWinner('teamA')" id="w-a">—</div>
+            <div class="wo" onclick="selWinner('draw')" id="w-draw">Draw</div>
+            <div class="wo" onclick="selWinner('teamB')" id="w-b">—</div>
+          </div>
+        </div>
+        <div class="g2">
+          <div class="field" style="margin:0"><label style="display:block;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Score Prediction</label><input type="text" id="p-score" placeholder="e.g. 2-1"></div>
+          <div><label style="display:block;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px">Confidence</label>
+            <div class="conf-row"><div class="co" onclick="selConf(1)" id="c-1">1</div><div class="co" onclick="selConf(2)" id="c-2">2</div><div class="co" onclick="selConf(3)" id="c-3">3</div><div class="co" onclick="selConf(4)" id="c-4">4</div><div class="co" onclick="selConf(5)" id="c-5">5</div></div>
+          </div>
+        </div>
+        <div id="pred-msg" style="margin:8px 0 0"></div>
+        <button class="btn btn-red" style="margin-top:10px" onclick="savePrediction()">Save My Prediction</button>
+      </div>
+    </div>
+  </div>
+  <!-- RESULTS -->
+  <div class="page" id="page-results">
+    <div class="sec-header mb14"><div><div class="sec-title">Results</div><div class="sec-sub">All completed matches grouped by date — click View for full report</div></div></div>
+    <div id="results-list"><div class="loading">Loading...</div></div>
+  </div>
+  <!-- BRACKET -->
+  <div class="page" id="page-bracket">
+    <div class="bracket-tabs">
+      <button class="bt active" onclick="switchBrTab('algo',this)">🔮 Algo Bracket</button>
+      <button class="bt" onclick="switchBrTab('live',this)">📡 Live Bracket</button>
+      <button class="bt" onclick="switchBrTab('mine',this)">✏️ My Bracket</button>
+    </div>
+    <div id="br-algo">
+      <div class="insight mb14"><div class="insight-label">🔮 Frozen Pre-Tournament Prediction</div><div class="insight-text">Generated from team profiles and tactical patterns before the tournament started. Never changes. Compare against reality as the tournament progresses.</div></div>
+      <div id="br-algo-content"><div class="loading">Simulating...</div></div>
+    </div>
+    <div id="br-live" style="display:none">
+      <div class="insight mb14"><div class="insight-label"><span class="live-dot"></span>Live — Updates at Midnight</div><div class="insight-text">Recalculates nightly using actual group standings, tournament form, and learned algorithm weights.</div></div>
+      <div id="br-live-content"><div class="loading">Calculating...</div></div>
+    </div>
+    <div id="br-mine" style="display:none">
+      <div class="insight mb14"><div class="insight-label">✏️ Build Your Bracket</div><div class="insight-text">Pick the winner of every matchup from R32 through the Final. The algorithm shows win probability under each of your picks. Submit scoreline predictions and we'll track you vs the algorithm.</div></div>
+      <div id="br-mine-content"><div class="loading">Building bracket picker...</div></div>
+    </div>
+  </div>
+  <!-- LEARNING -->
+  <div class="page" id="page-learning">
+    <div class="insight mb20"><div class="insight-label">🧠 How It Works</div><div class="insight-text">After each result, the engine identifies which factor drove the wrong prediction and reduces its weight. After enough matches the algorithm self-calibrates to this tournament's patterns.</div></div>
+    <div class="sec-header mb14"><div><div class="sec-title">Live Weights</div><div class="sec-sub" id="le-sub">Loading...</div></div><button class="btn btn-ghost btn-sm" onclick="resetWeights()">Reset</button></div>
+    <div class="card mb20">
+      <div style="display:grid;grid-template-columns:150px 1fr 50px 65px 55px;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted2)"><div>Factor</div><div>Weight</div><div>Now</div><div>Change</div><div>Adj.</div></div>
+      <div id="le-weights"><div class="loading">Loading...</div></div>
+    </div>
+    <div class="sec-header mb14"><div><div class="sec-title">Error Log</div></div></div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-bottom:16px">
+      <div style="display:grid;grid-template-columns:1fr 80px 80px 120px 80px;padding:7px 16px;background:var(--card2);font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted2);gap:8px"><div>Match</div><div>Predicted</div><div>Actual</div><div>Key Factor</div><div>Status</div></div>
+      <div id="le-errors"><div class="loading">Loading...</div></div>
+    </div>
+    <div class="g3"><div id="le-ins-1" class="card card2"></div><div id="le-ins-2" class="card card2"></div><div id="le-ins-3" class="card card2"></div></div>
+  </div>
+  <!-- STATS -->
+  <div class="page" id="page-stats">
+    <div class="sec-header mb14"><div><div class="sec-title">My Prediction History</div></div></div>
+    <div id="st-list"><div class="loading">Loading...</div></div>
+  </div>
+</div>
+<!-- EDIT MODAL -->
+<div class="overlay" id="edit-modal">
+  <div class="modal-box">
+    <div class="modal-title">✏️ Edit Match</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:14px;font-weight:600" id="edit-label"></div>
+    <div class="g2" style="margin-bottom:10px">
+      <div class="field" style="margin:0"><label>Score</label><input type="text" id="edit-score" placeholder="e.g. 2-1"></div>
+      <div class="field" style="margin:0"><label>Winner</label><select id="edit-winner"><option value="teamA">Team A Won</option><option value="draw">Draw</option><option value="teamB">Team B Won</option></select></div>
+    </div>
+    <div class="field"><label>Match Notes</label><textarea id="edit-notes" rows="7" placeholder="Goal scorers, timeline, stats, tactics..."></textarea></div>
+    <div id="edit-msg" style="margin-bottom:8px"></div>
+    <div class="modal-actions"><button class="btn btn-red" style="flex:1" onclick="saveEdit()">Save</button><button class="btn btn-ghost" onclick="closeModal('edit-modal')">Cancel</button></div>
+  </div>
+</div>
+<!-- DETAIL MODAL -->
+<div class="overlay" id="detail-modal">
+  <div class="modal-box" style="max-width:600px"><div id="detail-content"><div class="loading">Loading...</div></div><div class="modal-actions"><button class="btn btn-ghost btn-full" onclick="closeModal('detail-modal')">Close</button></div></div>
+</div>
+<script>
+const SB_URL='https://uibwhctoiajpazuidynw.supabase.co';
+const SB_KEY='sb_publishable_s1AF9hLLOZ1Gp0mSsWw4cg_UL3vvcc0';
+const {createClient}=supabase;
+const sb=createClient(SB_URL,SB_KEY);
+let CU=null,liveW=null,selW=null,confVal=3,lastAlgoR=null,selMid=null,selTA=null,selTB=null,selKO=false,lastPoll=null,_mc={};
+const EFN='https://uibwhctoiajpazuidynw.supabase.co/functions/v1/football-api';
+const DW={tactical_matchup:0.25,tournament_form:0.20,squad_quality:0.20,pressure_context:0.15,goalkeeper_quality:0.08,set_piece_threat:0.07,superstar_dependency:0.05};
+const WL={tactical_matchup:'Tactical Matchup',tournament_form:'Tournament Form',squad_quality:'Squad Quality',pressure_context:'Pressure Context',goalkeeper_quality:'GK Quality',set_piece_threat:'Set Piece Threat',superstar_dependency:'Superstar Dep.'};
+const CONF_M={UEFA:1.00,CONMEBOL:0.95,CAF:0.80,CONCACAF:0.75,AFC:0.70,OFC:0.60};
+const FORM_M={WIN:1.15,DRAW:1.00,LOSS:0.85,NOT_PLAYED:1.00};
+
+// ── SCHEDULE ──
+const SCHED=[
+  ['Mexico','South Africa','Group A','2026-06-11','3:00 PM ET'],
+  ['South Korea','Czechia','Group A','2026-06-11','9:00 PM ET'],
+  ['Canada','Bosnia and Herzegovina','Group B','2026-06-12','3:00 PM ET'],
+  ['United States','Paraguay','Group D','2026-06-12','9:00 PM ET'],
+  ['Qatar','Switzerland','Group B','2026-06-13','12:00 PM ET'],
+  ['Brazil','Morocco','Group C','2026-06-13','6:00 PM ET'],
+  ['Australia','Türkiye','Group D','2026-06-13','9:00 PM ET'],
+  ['Netherlands','Japan','Group F','2026-06-14','3:00 PM ET'],
+  ['Germany','Curaçao','Group E','2026-06-14','4:00 PM ET'],
+  ["Côte d'Ivoire",'Ecuador','Group E','2026-06-14','7:00 PM ET'],
+  ['Scotland','Haiti','Group C','2026-06-14','10:00 PM ET'],
+  ['Spain','Cabo Verde','Group H','2026-06-15','12:00 PM ET'],
+  ['Sweden','Tunisia','Group F','2026-06-15','3:00 PM ET'],
+  ['Belgium','Egypt','Group G','2026-06-15','6:00 PM ET'],
+  ['Saudi Arabia','Uruguay','Group H','2026-06-15','9:00 PM ET'],
+  ['Iran','New Zealand','Group G','2026-06-15','9:00 PM ET'],
+  ['Norway','Iraq','Group I','2026-06-16','4:00 PM ET'],
+  ['France','Senegal','Group I','2026-06-16','8:00 PM ET'],
+  ['Argentina','Algeria','Group J','2026-06-16','11:00 PM ET'],
+  ['Austria','Jordan','Group J','2026-06-17','1:00 PM ET'],
+  ['Portugal','DR Congo','Group K','2026-06-17','5:00 PM ET'],
+  ['England','Croatia','Group L','2026-06-17','9:00 PM ET'],
+  ['Ghana','Panama','Group L','2026-06-17','9:00 PM ET'],
+  ['Uzbekistan','Colombia','Group K','2026-06-17','10:00 PM ET'],
+  ['Czechia','South Africa','Group A','2026-06-18','12:00 PM ET'],
+  ['Switzerland','Bosnia and Herzegovina','Group B','2026-06-18','3:00 PM ET'],
+  ['Canada','Qatar','Group B','2026-06-18','6:00 PM ET'],
+  ['Mexico','South Korea','Group A','2026-06-18','9:00 PM ET'],
+  ['United States','Australia','Group D','2026-06-19','3:00 PM ET'],
+  ['Scotland','Morocco','Group C','2026-06-19','6:00 PM ET'],
+  ['Brazil','Haiti','Group C','2026-06-19','8:30 PM ET'],
+  ['Germany',"Côte d'Ivoire",'Group E','2026-06-20','4:00 PM ET'],
+  ['Netherlands','Sweden','Group F','2026-06-20','1:00 PM ET'],
+  ['Ecuador','Curaçao','Group E','2026-06-20','8:00 PM ET'],
+  ['Türkiye','Paraguay','Group D','2026-06-20','11:00 PM ET'],
+  ['Spain','Saudi Arabia','Group H','2026-06-21','12:00 PM ET'],
+  ['Belgium','Iran','Group G','2026-06-21','3:00 PM ET'],
+  ['Uruguay','Cabo Verde','Group H','2026-06-21','6:00 PM ET'],
+  ['New Zealand','Egypt','Group G','2026-06-21','9:00 PM ET'],
+  ['Tunisia','Japan','Group F','2026-06-21','11:00 PM ET'],
+  ['Argentina','Austria','Group J','2026-06-22','1:00 PM ET'],
+  ['France','Iraq','Group I','2026-06-22','5:00 PM ET'],
+  ['Norway','Senegal','Group I','2026-06-22','8:00 PM ET'],
+  ['Jordan','Algeria','Group J','2026-06-22','11:00 PM ET'],
+  ['Portugal','Uzbekistan','Group K','2026-06-23','1:00 PM ET'],
+  ['England','Ghana','Group L','2026-06-23','4:00 PM ET'],
+  ['Panama','Croatia','Group L','2026-06-23','7:00 PM ET'],
+  ['Colombia','DR Congo','Group K','2026-06-23','10:00 PM ET'],
+  ['Switzerland','Canada','Group B','2026-06-24','3:00 PM ET'],
+  ['Bosnia and Herzegovina','Qatar','Group B','2026-06-24','3:00 PM ET'],
+  ['Scotland','Brazil','Group C','2026-06-24','6:00 PM ET'],
+  ['Morocco','Haiti','Group C','2026-06-24','6:00 PM ET'],
+  ['Czechia','Mexico','Group A','2026-06-24','9:00 PM ET'],
+  ['South Africa','South Korea','Group A','2026-06-24','9:00 PM ET'],
+  ['Ecuador','Germany','Group E','2026-06-25','4:00 PM ET'],
+  ['Curaçao',"Côte d'Ivoire",'Group E','2026-06-25','4:00 PM ET'],
+  ['Japan','Sweden','Group F','2026-06-25','7:00 PM ET'],
+  ['Tunisia','Netherlands','Group F','2026-06-25','7:00 PM ET'],
+  ['Türkiye','United States','Group D','2026-06-25','10:00 PM ET'],
+  ['Paraguay','Australia','Group D','2026-06-25','10:00 PM ET'],
+  ['Norway','France','Group I','2026-06-26','3:00 PM ET'],
+  ['Senegal','Iraq','Group I','2026-06-26','3:00 PM ET'],
+  ['Cabo Verde','Saudi Arabia','Group H','2026-06-26','8:00 PM ET'],
+  ['Uruguay','Spain','Group H','2026-06-26','8:00 PM ET'],
+  ['Egypt','Iran','Group G','2026-06-26','11:00 PM ET'],
+  ['New Zealand','Belgium','Group G','2026-06-26','11:00 PM ET'],
+  ['Panama','England','Group L','2026-06-27','5:00 PM ET'],
+  ['Croatia','Ghana','Group L','2026-06-27','5:00 PM ET'],
+  ['Colombia','Portugal','Group K','2026-06-27','7:30 PM ET'],
+  ['DR Congo','Uzbekistan','Group K','2026-06-27','7:30 PM ET'],
+  ['Algeria','Austria','Group J','2026-06-27','10:00 PM ET'],
+  ['Jordan','Argentina','Group J','2026-06-27','10:00 PM ET'],
+];
+
+// ── KNOWN RESULTS ──
+const KNOWN=[
+  ['Mexico','South Africa','2-0','teamA',"Mexico high press from kickoff. Quiñones 9' (Lira turnover). Jimenez header 67'. Sithole red 50', Zwane red 84', Montes red 90+2'. Mexico 16 shots, 1.41 xG. First WC opener win ever for Mexico."],
+  ['South Korea','Czechia','2-1','teamA',"Czechia led 59'. South Korea turned it around — Hwang In-beom 67', Oh Hyeon-gyu 80'. South Korea high press dominated second half transitions."],
+  ['Canada','Bosnia and Herzegovina','1-1','draw',"Canada 61% possession, 38 box touches. Bosnia low block. Lukic header 21'. Larin sub scored 78'. Canada first WC point. xG Canada 1.25, Bosnia 0.98."],
+  ['United States','Paraguay','4-1','teamA',"Balogun brace including stunning solo goal. Tillman assisted. Reyna 82', scored 84'. USA 4-3-3 high press overwhelmed Paraguay. Balogun world stage debut."],
+  ['Brazil','Morocco','1-1','draw',"Morocco scored first — low block caught Brazil on break 21'. Vinicius equalized. Brazil work in progress. Morocco GK excellent. Rodrygo and Estêvão both out injured."],
+  ['Australia','Türkiye','2-0','teamA',"Irankunda brilliant finish 27' on counter. Metcalfe 75'. Australia disciplined. Türkiye could not cope with work rate."],
+  ['Germany','Curaçao','7-1','teamA',"Curaçao historic first WC goal before Germany pulled clear. Dominant from first whistle. Record scoreline in expanded format."],
+  ["Côte d'Ivoire",'Ecuador','1-0','teamA',"Ivory Coast physical and direct, overwhelmed Ecuador. Single goal narrow but deserved."],
+  ['Netherlands','Japan','2-2','draw',"Van Dijk header 50', Summerville 64'. Nakamura 57', Kamada 89' deflection from corner. Netherlands led twice, Japan equalized twice. Xavi Simons and Timber both out — Netherlands weakened."],
+  ['Scotland','Haiti','1-0','teamA',"McGinn 28'. Scotland ended 28-year WC drought. Compact 4-3-3. Professional win."],
+  ['Spain','Cabo Verde','0-0','draw',"Cabo Verde GK Vozinha heroics. Spain 70% possession, no breakthrough. Biggest shock of tournament. Vozinha 2M social media followers."],
+  ['Sweden','Tunisia','5-1','teamA',"Isak and Gyokeres devastating. Both scored, both assisted. 5-1 dominant."],
+  ['Belgium','Egypt','1-1','draw',"Egypt 5-4-1 frustrated Belgium. All four Group G teams level on 1pt after MD1."],
+  ['Saudi Arabia','Uruguay','1-1','draw',"Saudi Arabia scored first, Uruguay equalized. Group H completely level after MD1."],
+  ['Iran','New Zealand','2-2','draw',"Iran led twice, NZ equalized twice. Elijah Just brace for NZ."],
+  ['Norway','Iraq','4-1','teamA',"Haaland scored twice — 55 goals in 51 Norway apps. Norway 4-3-3 overwhelmed Iraq."],
+  ['France','Senegal','3-1','teamA',"Mbappe brace — France all-time leading scorer. Olise inspired second half. Rodrygo-less."],
+  ['Argentina','Algeria','3-0','teamA',"Messi hat trick — first ever WC hat trick. Equaled Klose WC record 16 goals. Algeria gave Messi too much space."],
+  ['Austria','Jordan','3-1','teamA',"Austria technically superior throughout. Baumgartner out but Austria still dominated."],
+  ['Portugal','DR Congo','1-1','draw',"Portugal set piece goal. Wissa brilliant header equalizer. DR Congo GK and organization frustrated Portugal."],
+  ['England','Croatia','4-2','teamA',"Kane pen 12' (encroachment retake), Kane header 42'. Baturina 36', Musa 45+5'. Bellingham solo 47'. Rashford 85'. England first WC opener win third straight tournament."],
+  ['Ghana','Panama','1-0','teamA',"Ghana zero shots first half. Yirenkyi 95' tap-in on counter. Partey absent (visa denied). Ati Zigi injured HT."],
+  ['Uzbekistan','Colombia','1-3','teamB',"Munoz 40'. Fayzullayev equalizer 60' — Uzbekistan first ever WC goal. Diaz 65'. Campaz 87'. Colombia top Group K."],
+  ['Qatar','Switzerland','1-1','draw',"Embolo pen 17'. Switzerland 26 shots, 3.24 xG. Khoukhi header 90+4' (confirmed Muheim OG). Qatar first WC point ever. Switzerland wasted dominant performance."],
+  ['Czechia','South Africa','1-1','draw',"Sadilek early goal on long throw. South Africa 83' pen equalizer. Both teams on 1pt needing MD3 results. Sithole and Zwane both suspended."],
+  ['Switzerland','Bosnia and Herzegovina','4-1','teamA',"Switzerland dominant in second half. Ndoye 49', Embolo 57' (pen), Aebischer 70', Embolo 81'. Demirovic consolation. Bosnia GK Sehic kept it close until HT. Switzerland move to 4pts and Group B lead. Embolo 3 WC goals now. Xhaka controlled midfield throughout."],
+  ['Canada','Qatar','6-0','teamA',"Canada's biggest ever WC win. Jonathan David hat trick (27', 47', 62'). Larin 33', 71'. Buchanan 88'. Alphonso Davies fit and devastating at left back — 2 assists. Qatar completely overrun. Canada top Group B with 4pts. Koné appeared to hurt knee in 2nd half — injury concern for MD3. Jonathan David now 5 WC goals in 2026 tournament."],
+  ['Mexico','South Korea','1-0','teamA',"Quiñones cross spilled by Kim Seung-gyu 8 yards from goal — Romo volleyed over his shoulder into empty net 50'. South Korea finished with better xG (0.69 to 0.48) including two big late chances from Cho and Yang saved brilliantly by Rangel. Mexico become first team to reach WC2026 knockout stage — 6pts from 2 games, already qualified. South Korea now need a result vs South Africa in MD3 to advance."],
+  ['United States','Australia','2-0','teamA',"USA controlled the game from the start. Clean sheet, second win from two. USA now 6pts and through to knockouts."],
+  ['Scotland','Morocco','0-1','teamB',"Morocco's low block and counter-attacking quality proved decisive. Scotland's first defeat of the tournament. Morocco move to 4pts."],
+  ['Brazil','Haiti','3-0','teamA',"Brazil comfortable victory despite missing Rodrygo, Estêvão, and a doubtful Neymar. Vinicius Junior influential again. Brazil up to 4pts, controlling Group C."],
+  ['Netherlands','Sweden','5-1','teamA',"Brian Brobbey brace, Cody Gakpo brace (100th WC2026 goal), Summerville also scored late. Lagerbielke had a goal disallowed for offside just before half. Sweden never in control. Netherlands move to 4pts, big response after drawing Japan."],
+  ['Germany',"Côte d'Ivoire",'2-1','teamA',"Tense match in Toronto. CIV led 1-0 for long periods. Undav sub changed game — volleyed equalizer 68', then Nmecha played him through for 94' winner. Germany qualify for Round of 32. Undav 2 goals as sub — fastest to 2 WC goals as substitute in history. xG: Germany 1.83–1.23 CIV."],
+  ['Japan','Tunisia','4-0','teamA',"Japan dominant — emphatic win eliminates Tunisia. Renard fired as Tunisia coach mid-tournament. Japan top Group F with Netherlands."],
+  ['Ecuador','Curaçao','0-0','draw',"Neither team could find a goal. Ecuador still searching for first points. Curaçao show more fight than 7-1 defeat to Germany. Both eliminated."],
+  ['Spain','Saudi Arabia','4-0','teamA',"Spain finally click into gear. Oyarzabal brace, Lamine Yamal scored his first ever WC goal — youngest scorer in WC2026. Spain move to 4pts and control Group H. Saudi Arabia eliminated."],
+  ['Uruguay','Cabo Verde','2-2','draw',"Cabo Verde incredible — 2-2 with Uruguay after extraordinary match. Vozinha heroics again. Uruguay frustrated. Cabo Verde 2pts from 2 games, can still qualify. Bielsa furious with result."],
+  ['Belgium','Iran','0-0','draw',"Belgium still cannot score. Two draws from two. Lukaku wasteful throughout. Iran disciplined 0-0. Belgium in serious danger of group stage exit."],
+  ['Egypt','New Zealand','3-1','teamA',"Egypt respond emphatically after Belgium draw. Salah goal and assist — stepped up for his country. New Zealand took the lead but Egypt scored three. Egypt top Group G."],
+];
+
+// ── TEAM PROFILES ──
+const TP={
+  'Algeria':{style:'low_block_counter',q:5,gk:5,sp:5,star:0.5,conf:'CAF'},
+  'Argentina':{style:'balanced_hybrid',q:9,gk:7,sp:9,star:0.8,conf:'CONMEBOL'},
+  'Australia':{style:'high_press_vertical',q:5,gk:5,sp:5,star:0.2,conf:'AFC'},
+  'Austria':{style:'high_press_vertical',q:7,gk:7,sp:6,star:0.2,conf:'UEFA'},
+  'Belgium':{style:'possession_buildup',q:8,gk:7,sp:7,star:0.5,conf:'UEFA'},
+  'Bosnia and Herzegovina':{style:'balanced_hybrid',q:5,gk:5,sp:5,star:0.5,conf:'UEFA'},
+  'Brazil':{style:'high_press_vertical',q:9,gk:7,sp:7,star:0.5,conf:'CONMEBOL'},
+  'Cabo Verde':{style:'low_block_counter',q:3,gk:9,sp:5,star:0.2,conf:'CAF'},
+  'Canada':{style:'high_press_vertical',q:6,gk:7,sp:5,star:0.2,conf:'CONCACAF'},
+  'Colombia':{style:'high_press_vertical',q:8,gk:7,sp:7,star:0.5,conf:'CONMEBOL'},
+  'Croatia':{style:'possession_buildup',q:7,gk:7,sp:6,star:0.8,conf:'UEFA'},
+  'Curaçao':{style:'low_block_counter',q:3,gk:3,sp:3,star:0.2,conf:'CONCACAF'},
+  'Czechia':{style:'balanced_hybrid',q:6,gk:7,sp:6,star:0.2,conf:'UEFA'},
+  "Côte d'Ivoire":{style:'high_press_vertical',q:6,gk:5,sp:5,star:0.5,conf:'CAF'},
+  'DR Congo':{style:'low_block_counter',q:5,gk:5,sp:5,star:0.2,conf:'CAF'},
+  'Ecuador':{style:'balanced_hybrid',q:6,gk:5,sp:5,star:0.2,conf:'CONMEBOL'},
+  'Egypt':{style:'low_block_counter',q:5,gk:7,sp:6,star:0.5,conf:'CAF'},
+  'England':{style:'balanced_hybrid',q:8,gk:7,sp:9,star:0.5,conf:'UEFA'},
+  'France':{style:'high_press_vertical',q:9,gk:7,sp:7,star:0.8,conf:'UEFA'},
+  'Germany':{style:'high_press_vertical',q:8,gk:7,sp:7,star:0.2,conf:'UEFA'},
+  'Ghana':{style:'high_press_vertical',q:5,gk:5,sp:6,star:0.2,conf:'CAF'},
+  'Haiti':{style:'low_block_counter',q:3,gk:3,sp:3,star:0.2,conf:'CONCACAF'},
+  'Iran':{style:'low_block_counter',q:5,gk:5,sp:5,star:0.2,conf:'AFC'},
+  'Iraq':{style:'low_block_counter',q:4,gk:5,sp:4,star:0.2,conf:'AFC'},
+  'Japan':{style:'high_press_vertical',q:7,gk:7,sp:5,star:0.2,conf:'AFC'},
+  'Jordan':{style:'low_block_counter',q:4,gk:7,sp:6,star:0.2,conf:'AFC'},
+  'Mexico':{style:'balanced_hybrid',q:7,gk:7,sp:6,star:0.5,conf:'CONCACAF'},
+  'Morocco':{style:'low_block_counter',q:7,gk:7,sp:6,star:0.2,conf:'CAF'},
+  'Netherlands':{style:'high_press_vertical',q:8,gk:7,sp:7,star:0.5,conf:'UEFA'},
+  'New Zealand':{style:'low_block_counter',q:3,gk:5,sp:4,star:0.2,conf:'OFC'},
+  'Norway':{style:'high_press_vertical',q:7,gk:5,sp:6,star:0.8,conf:'UEFA'},
+  'Panama':{style:'low_block_counter',q:4,gk:5,sp:9,star:0.2,conf:'CONCACAF'},
+  'Paraguay':{style:'low_block_counter',q:5,gk:5,sp:5,star:0.2,conf:'CONMEBOL'},
+  'Portugal':{style:'balanced_hybrid',q:9,gk:9,sp:9,star:0.5,conf:'UEFA'},
+  'Qatar':{style:'low_block_counter',q:4,gk:5,sp:4,star:0.2,conf:'AFC'},
+  'Saudi Arabia':{style:'low_block_counter',q:5,gk:5,sp:5,star:0.2,conf:'AFC'},
+  'Scotland':{style:'high_press_vertical',q:6,gk:7,sp:6,star:0.2,conf:'UEFA'},
+  'Senegal':{style:'balanced_hybrid',q:7,gk:7,sp:6,star:0.5,conf:'CAF'},
+  'South Africa':{style:'low_block_counter',q:5,gk:9,sp:7,star:0.2,conf:'CAF'},
+  'South Korea':{style:'high_press_vertical',q:6,gk:7,sp:5,star:0.5,conf:'AFC'},
+  'Spain':{style:'possession_buildup',q:9,gk:7,sp:7,star:0.2,conf:'UEFA'},
+  'Sweden':{style:'balanced_hybrid',q:7,gk:7,sp:6,star:0.2,conf:'UEFA'},
+  'Switzerland':{style:'balanced_hybrid',q:7,gk:7,sp:6,star:0.2,conf:'UEFA'},
+  'Tunisia':{style:'low_block_counter',q:5,gk:5,sp:5,star:0.2,conf:'CAF'},
+  'Türkiye':{style:'balanced_hybrid',q:7,gk:7,sp:6,star:0.5,conf:'UEFA'},
+  'United States':{style:'high_press_vertical',q:7,gk:7,sp:6,star:0.2,conf:'CONCACAF'},
+  'Uruguay':{style:'low_block_counter',q:7,gk:7,sp:7,star:0.5,conf:'CONMEBOL'},
+  'Uzbekistan':{style:'unknown',q:4,gk:3,sp:4,star:0.2,conf:'AFC'},
+};
+const SL={high_press_vertical:'High Press / Vertical',possession_buildup:'Possession / Build-Up',low_block_counter:'Low Block / Counter',balanced_hybrid:'Balanced / Hybrid',unknown:'Unknown / Debutant'};
+const TGRP={'Mexico':'Group A','South Africa':'Group A','South Korea':'Group A','Czechia':'Group A','Canada':'Group B','Switzerland':'Group B','Qatar':'Group B','Bosnia and Herzegovina':'Group B','Brazil':'Group C','Morocco':'Group C','Haiti':'Group C','Scotland':'Group C','United States':'Group D','Paraguay':'Group D','Australia':'Group D','Türkiye':'Group D','Germany':'Group E','Curaçao':'Group E',"Côte d'Ivoire":'Group E','Ecuador':'Group E','Netherlands':'Group F','Japan':'Group F','Sweden':'Group F','Tunisia':'Group F','Belgium':'Group G','Egypt':'Group G','Iran':'Group G','New Zealand':'Group G','Spain':'Group H','Cabo Verde':'Group H','Saudi Arabia':'Group H','Uruguay':'Group H','France':'Group I','Senegal':'Group I','Norway':'Group I','Iraq':'Group I','Argentina':'Group J','Algeria':'Group J','Austria':'Group J','Jordan':'Group J','Portugal':'Group K','DR Congo':'Group K','Uzbekistan':'Group K','Colombia':'Group K','England':'Group L','Croatia':'Group L','Ghana':'Group L','Panama':'Group L'};
+const GTEAMS={A:['Mexico','South Korea','South Africa','Czechia'],B:['Canada','Switzerland','Bosnia and Herzegovina','Qatar'],C:['Brazil','Scotland','Morocco','Haiti'],D:['United States','Australia','Türkiye','Paraguay'],E:['Germany',"Côte d'Ivoire",'Ecuador','Curaçao'],F:['Netherlands','Sweden','Japan','Tunisia'],G:['Belgium','Egypt','Iran','New Zealand'],H:['Spain','Uruguay','Saudi Arabia','Cabo Verde'],I:['France','Norway','Senegal','Iraq'],J:['Argentina','Austria','Algeria','Jordan'],K:['Portugal','Colombia','DR Congo','Uzbekistan'],L:['England','Croatia','Ghana','Panama']};
+
+// ── CONTEXTUAL INTELLIGENCE ──
+// Injuries, suspensions, tactical notes per team for auto-filling algorithm inputs
+const TEAM_CONTEXT={
+  'Mexico':{injuries:'Malagon out (GK, replaced by Rangel — excellent in MD2). Montes suspended.',pressure_note:'6pts — ALREADY QUALIFIED for knockout stage, first team to do so. Free to rotate vs Czechia MD3.',tactical_note:'High press with Lozano and Quiñones wide. Rangel GK proved himself with key saves vs South Korea.',md1:'WIN',md1_notes:'2-0 over South Africa, then 1-0 over South Korea (Romo 50, gifted by GK error). First team to reach Round of 32.'},
+  'South Korea':{injuries:'None significant. Rangel — wait, Kim Seung-gyu errors costly.',pressure_note:'3pts from 2 games. MUST beat South Africa in MD3 to guarantee advancing — cannot rely on other results.',tactical_note:'High press with Son Heung-min, Lee Kang-in key. Created better xG than Mexico in MD2 (0.69 vs 0.48) but wasteful.',md1:'WIN',md1_notes:'Beat Czechia 2-1 MD1. Lost 0-1 to Mexico MD2 despite better underlying numbers — costly Kim Seung-gyu error.'},
+  'South Africa':{injuries:'Sithole and Zwane banned MD2 AND MD3 (accumulated red cards — FIFA 2-game ban). GK Ati-Zigi excellent.',pressure_note:'1pt from two games. Cannot qualify mathematically unless miracle. MD3 for pride.',tactical_note:'Low block counter-attack. Midfield gutted with suspensions. Ati-Zigi best player by far.',md1:'LOSS',md1_notes:'Lost 0-2 to Mexico (9 men). Drew 1-1 with Czechia (pen 83).'},
+  'Czechia':{injuries:'None significant. Kovar GK excellent.',pressure_note:'Lost MD1, drew MD2. Need win in MD3 to have any chance.',tactical_note:'Balanced hybrid — physical set piece threat. Sadilek, Soucek, Hlozek.',md1:'LOSS',md1_notes:'Lost 1-2 to South Korea, drew 1-1 with South Africa.'},
+  'Canada':{injuries:'Koné possible knee injury MD2 — concern. Davies fit and brilliant.',pressure_note:'4pts and top of Group B. Win MD3 vs Switzerland secures knockout qualification.',tactical_note:'High press 4-3-3. Jonathan David on fire — 5 WC goals. Davies at left back devastating.',md1:'WIN',md1_notes:'6-0 vs Qatar. David hat trick. Best WC result ever.'},
+  'Switzerland':{injuries:'None significant. Kobel GK excellent.',pressure_note:'4pts but behind Canada. Win vs Canada in MD3 secures top spot.',tactical_note:'Balanced 4-3-3. Xhaka controls tempo. Embolo 3 WC goals already. Ndoye dangerous.',md1:'WIN',md1_notes:'4-1 vs Bosnia. Clinical second half. Embolo brace.'},
+  'Qatar':{injuries:'None significant.',pressure_note:'1pt from MD1, lost 0-6 in MD2. Eliminated. Playing for pride in MD3.',tactical_note:'Low block. Completely overrun by Canada. Realistic ceiling was 1pt and they hit it vs Switzerland.',md1:'DRAW',md1_notes:'1-1 vs Switzerland MD1. 0-6 vs Canada MD2. Eliminated.'},
+  'Bosnia and Herzegovina':{injuries:'Hadzikic GK out. Celik defender out.',pressure_note:'1pt from MD1, lost 1-4 in MD2. Must win MD3 vs Qatar to have any chance. Essentially eliminated.',tactical_note:'Physical direct play. Demirovic scored consolation vs Switzerland. Setup too open in second half.',md1:'DRAW',md1_notes:'1-1 vs Canada MD1. 1-4 vs Switzerland MD2. Must win vs Qatar.'},
+  'Brazil':{injuries:'Rodrygo out (injury). Estêvão out (hamstring). Neymar doubtful (calf).',pressure_note:'Only 1pt. Brazil MUST win vs Haiti. Any other result would be catastrophic.',tactical_note:'Vinicius, Raphinha carrying attacking burden. Without Rodrygo/Estêvão/Neymar much weaker.',md1:'DRAW',md1_notes:'1-1 vs Morocco. Described as still a work in progress. Ancelotti frustrated.'},
+  'Haiti':{injuries:'None known significant.',pressure_note:'Lost MD1. Huge gap in quality vs Brazil. Playing to not concede too many.',tactical_note:'Compact low block. Limited individual quality. Haiti WC debut essentially.',md1:'LOSS',md1_notes:'Lost 0-1 to Scotland.'},
+  'Morocco':{injuries:'None significant. Bono GK excellent.',pressure_note:'1pt from draw. Morocco can qualify from 3rd place — need points but not desperation.',tactical_note:'Elite low block defense. Bono world class GK. Hakimi overlapping from right.',md1:'DRAW',md1_notes:'1-1 vs Brazil — Morocco deserved their point.'},
+  'Scotland':{injuries:'Gilmour injury concern. McTominay key.',pressure_note:'3pts and top of group. Scotland can clinch with win. Playing with confidence.',tactical_note:'High press 4-3-3. McGinn goal threat. Scotland pressing high.',md1:'WIN',md1_notes:'1-0 vs Haiti. McGinn 28.'},
+  'United States':{injuries:'Pulisic trained solo (fitness concern). Richards fit.',pressure_note:'3pts. Secure qualification with a win. Home support throughout.',tactical_note:'High press 4-3-3. Balogun on fire (brace vs Paraguay). Reyna, Tillman in midfield.',md1:'WIN',md1_notes:'Dominant 4-1 vs Paraguay. Balogun brilliant.'},
+  'Australia':{injuries:'None significant. Irankunda emerging star.',pressure_note:'3pts and level with USA. Win secures top 2. Playing with nothing to lose.',tactical_note:'High press counter-attack. Irankunda pace on the counter devastating.',md1:'WIN',md1_notes:'2-0 vs Türkiye. Irankunda 27, Metcalfe 75. Dominant.'},
+  'Türkiye':{injuries:'None significant.',pressure_note:'Lost MD1. Must win. Everything to play for in MD2.',tactical_note:'Balanced hybrid. Calhanoglu controls midfield. Yilmaz dangerous striker.',md1:'LOSS',md1_notes:'0-2 loss to Australia. Overwhelmed by press.'},
+  'Paraguay':{injuries:'None significant.',pressure_note:'Lost MD1 heavily. Mathematically need results. Low confidence.',tactical_note:'Low block counter. Limited creativity. Enciso youth player key.',md1:'LOSS',md1_notes:'1-4 loss to USA. Overwhelmed.'},
+  'Germany':{injuries:'None significant.',pressure_note:'3pts. Dominant in MD1. Can secure early with win.',tactical_note:'High press 4-3-1-2. Musiala, Havertz, Gnabry. Aggressive pressing machine.',md1:'WIN',md1_notes:'7-1 vs Curaçao. Dominant display.'},
+  "Côte d'Ivoire":{injuries:'None significant.',pressure_note:'3pts. Win vs Germany would be massive upset. Playing with belief.',tactical_note:'High press physical. Haller dangerous striker. Kessie in midfield.',md1:'WIN',md1_notes:'1-0 vs Ecuador. Scrappy win.'},
+  'Ecuador':{injuries:'None significant.',pressure_note:'Lost MD1. Must win or draw to stay in contention.',tactical_note:'Balanced hybrid. Caicedo strong in midfield.',md1:'LOSS',md1_notes:'0-1 loss to Ivory Coast.'},
+  'Curaçao':{injuries:'None significant.',pressure_note:'Lost MD1 7-1. Essentially eliminated. Playing for pride.',tactical_note:'Low block. Limited quality at this level. Historic first WC goal vs Germany.',md1:'LOSS',md1_notes:'1-7 loss to Germany.'},
+  'Netherlands':{injuries:'Xavi Simons out (knee). Jurriën Timber out. Significant losses in midfield.',pressure_note:'1pt. Netherlands need to win MD2 to stay in control of Group F.',tactical_note:'High press but weakened by injuries. Van Dijk leads. Gakpo key threat.',md1:'DRAW',md1_notes:'2-2 vs Japan. Led twice, conceded twice in final 40 mins.'},
+  'Japan':{injuries:'Minamino out (ACL).',pressure_note:'1pt. Japan need points to ensure top 2 finish.',tactical_note:'High press counter. Kubo, Nakamura creative. Disciplined and organized.',md1:'DRAW',md1_notes:'2-2 vs Netherlands. Twice came from behind. Impressive.'},
+  'Sweden':{injuries:'None significant.',pressure_note:'3pts. Isak and Gyokeres on fire. Sweden in control of Group F.',tactical_note:'Balanced hybrid. Isak-Gyokeres devastating partnership. Physical and technical.',md1:'WIN',md1_notes:'5-1 vs Tunisia. Dominant. Isak and Gyokeres each scored and assisted.'},
+  'Tunisia':{injuries:'None significant.',pressure_note:'Lost MD1 5-1. Need win or draw to stay alive.',tactical_note:'Low block counter. Limited quality. Hannibal Mejbri key creative player.',md1:'LOSS',md1_notes:'1-5 loss to Sweden.'},
+  'Belgium':{injuries:'None significant. Lukaku fit.',pressure_note:'1pt. Belgium need points — generation of players in final tournament.',tactical_note:'Possession buildup. Lukaku penalty box presence. De Bruyne controls tempo.',md1:'DRAW',md1_notes:'1-1 vs Egypt. Dominated but struggled to break down defensive block.'},
+  'Egypt':{injuries:'None significant.',pressure_note:'1pt. Egypt can qualify if they hold. Another point keeps them in contention.',tactical_note:'Deep low block. Very organized. Salah fitness key.',md1:'DRAW',md1_notes:'1-1 vs Belgium. Disciplined defensive performance.'},
+  'Iran':{injuries:'None significant.',pressure_note:'1pt. Group G all level. Everything to play for.',tactical_note:'Low block counter. Gholizadeh, Taremi creative. Disciplined.',md1:'DRAW',md1_notes:'2-2 vs New Zealand. Led twice, NZ equalized twice.'},
+  'New Zealand':{injuries:'None significant.',pressure_note:'1pt. NZ historically draw at WC (2010 unbeaten). Playing for points.',tactical_note:'Low block deep defense. Just scored twice vs Iran. Resilient.',md1:'DRAW',md1_notes:'2-2 vs Iran. Elijah Just brace.'},
+  'Spain':{injuries:'None significant. Yamal fit.',pressure_note:'Only 1pt — massive shock. Spain NEED a win. Humiliated by Cabo Verde draw.',tactical_note:'Possession buildup. Yamal, Olmo, Pedri. But struggled to unlock Cabo Verde.',md1:'DRAW',md1_notes:'0-0 vs Cabo Verde. Massive upset. Spain frustrated throughout.'},
+  'Saudi Arabia':{injuries:'None significant.',pressure_note:'1pt. Group H level. Another point or win big for Saudi.',tactical_note:'Low block counter. Al-Dawsari pace on counter. Well organized.',md1:'DRAW',md1_notes:'1-1 vs Uruguay — scored first, held on after equalized.'},
+  'Uruguay':{injuries:'None significant. Nunez, Suarez available.',pressure_note:'1pt. Experienced squad knows what is needed. Pressure but capable.',tactical_note:'Low block disciplined. Nunez pace. Suarez experience even from bench.',md1:'DRAW',md1_notes:'1-1 vs Saudi Arabia. Equalized but could not win.'},
+  'Cabo Verde':{injuries:'None significant. Vozinha GK heroic.',pressure_note:'1pt and shocked Spain. Playing with confidence and nothing to lose.',tactical_note:'Deep low block. Vozinha world class in goal. Counter-attack threat.',md1:'DRAW',md1_notes:'0-0 vs Spain. Vozinha heroics. Massive shock.'},
+  'France':{injuries:'Hugo Ekitike out.',pressure_note:'3pts. Dominant in MD1. France can seal qualification with win.',tactical_note:'High press 4-3-3. Mbappe, Olise, Griezmann. Devastating on the break.',md1:'WIN',md1_notes:'3-1 vs Senegal. Mbappe brace. Olise second half.'},
+  'Norway':{injuries:'None significant.',pressure_note:'3pts. Haaland on fire. Norway pressing for top spot.',tactical_note:'High press 4-3-3. Haaland unstoppable penalty box presence. Odegaard creator.',md1:'WIN',md1_notes:'4-1 vs Iraq. Haaland scored twice. Comfortable.'},
+  'Senegal':{injuries:'None significant.',pressure_note:'Lost MD1. Senegal need points. Quality team that underperformed.',tactical_note:'Balanced hybrid. Mane, Sarr, Diatta. Should be better than MD1 showing.',md1:'LOSS',md1_notes:'1-3 loss to France. Faded after HT.'},
+  'Iraq':{injuries:'None significant.',pressure_note:'Lost MD1. Limited quality at WC level.',tactical_note:'Low block. First WC goal since 1986. Limited throughout.',md1:'LOSS',md1_notes:'1-4 loss to Norway.'},
+  'Argentina':{injuries:'None significant. Messi fit.',pressure_note:'3pts and Messi hat trick. Already in control of Group J.',tactical_note:'Balanced hybrid. Messi false nine. De Paul and Mac Allister control midfield. Elite.',md1:'WIN',md1_notes:'3-0 vs Algeria. Messi hat trick. Record-equaling performance.'},
+  'Austria':{injuries:'Baumgartner out (thigh). Key player missing.',pressure_note:'3pts despite Baumgartner absence. Austria strong.',tactical_note:'High press 4-3-3. Sabitzer, Gregoritsch. Without Baumgartner less creative.',md1:'WIN',md1_notes:'3-1 vs Jordan. Comfortable win despite Baumgartner absence.'},
+  'Algeria':{injuries:'None significant.',pressure_note:'Lost MD1 heavily. Algeria need everything from MD2.',tactical_note:'Low block counter. Mahrez creative but isolated vs Argentina.',md1:'LOSS',md1_notes:'0-3 loss to Argentina. Gave Messi too much space.'},
+  'Jordan':{injuries:'None significant.',pressure_note:'Lost MD1. Jordan WC debut — learning experience.',tactical_note:'Low block. Limited quality at this level. WC debut nation.',md1:'LOSS',md1_notes:'1-3 loss to Austria.'},
+  'Portugal':{injuries:'None significant. Ronaldo fit.',pressure_note:'Only 1pt — drew with DR Congo. Must win MD2 to control their Group K fate.',tactical_note:'Balanced hybrid. Ronaldo, Fernandes, Leao. Set pieces deadly. Portugal GK elite.',md1:'DRAW',md1_notes:'1-1 vs DR Congo. Shocked by Wissa header equalizer.'},
+  'Colombia':{injuries:'None significant. Diaz brilliant form.',pressure_note:'3pts. Diaz on fire. Colombia in control of Group K.',tactical_note:'High press. James Rodriguez, Diaz, Munoz. Dynamic and clinical.',md1:'WIN',md1_notes:'3-1 vs Uzbekistan. Diaz starred.'},
+  'DR Congo':{injuries:'None significant. Wissa brilliant.',pressure_note:'1pt. Historic draw with Portugal. DR Congo playing with confidence.',tactical_note:'Low block counter. Wissa pace and quality up front. Disciplined.',md1:'DRAW',md1_notes:'1-1 vs Portugal. Wissa brilliant header equalizer.'},
+  'Uzbekistan':{injuries:'None significant.',pressure_note:'Lost MD1. But showed spirit with first ever WC goal.',tactical_note:'Low block 5-4-1. Compact but stepped out second half vs Colombia.',md1:'LOSS',md1_notes:'1-3 loss to Colombia. Fayzullayev scored first ever WC goal.'},
+  'England':{injuries:'None significant.',pressure_note:'3pts. England can seal qualification with another win.',tactical_note:'Balanced hybrid. Kane, Bellingham, Saka, Rashford. Deep squad.',md1:'WIN',md1_notes:'4-2 vs Croatia. Kane brace, Bellingham solo goal, Rashford sub.'},
+  'Croatia':{injuries:'None significant. Modric experienced.',pressure_note:'Lost MD1. Croatia need points urgently. Modric final WC.',tactical_note:'Possession buildup. Modric, Kovacic, Kramaric. Experienced but aging.',md1:'LOSS',md1_notes:'2-4 loss to England. Led twice in first half but conceded three.'},
+  'Ghana':{injuries:'Thomas Partey absent (Canadian visa denied). Ati-Zigi injured.',pressure_note:'3pts but Partey absence massive. Ghana need to protect their lead.',tactical_note:'High press. Semenyo brilliant in MD1. Without Partey midfield less controlled.',md1:'WIN',md1_notes:'1-0 vs Panama. Yirenkyi 95 tap-in. Partey absent visa issues.'},
+  'Panama':{injuries:'None significant.',pressure_note:'Lost MD1. Panama have never won a WC game historically.',tactical_note:'Deep low block. Dangerous set pieces (sp 9). Organized defensively.',md1:'LOSS',md1_notes:'0-1 loss to Ghana. Set piece threat never materialized.'},
+};
+
+// ── AUTO-CONTEXT ENGINE ──
+// Calculates form and pressure automatically using standings, results, injuries, tactical notes
+function getTeamContext(team, standings) {
+  const ctx = TEAM_CONTEXT[team] || {};
+  const pts = standings[team] || 0;
+  const gp = getGamesPlayed(team);
+  
+  // Auto-calculate form from results
+  let form = ctx.md1 || 'NOT_PLAYED';
+  
+  // Auto-calculate pressure from standings
+  let pressure = 'free_to_play';
+  if(pts === 0 && gp >= 1) pressure = 'must_win';
+  else if(pts === 1 && gp === 1) pressure = 'need_a_point';
+  else if(pts === 1 && gp === 2) pressure = 'must_win';
+  else if(pts === 3 && gp === 1) pressure = 'free_to_play';
+  else if(pts >= 4) pressure = 'already_qualified';
+  else if(pts === 3 && gp === 2) pressure = 'already_qualified';
+  
+  // Build injury note
+  const injuryNote = ctx.injuries && ctx.injuries !== 'None significant.' ? ctx.injuries : null;
+  
+  // Build context description
+  let contextDesc = '';
+  if(ctx.tactical_note) contextDesc += ctx.tactical_note;
+  if(injuryNote) contextDesc += ' ⚠️ '+injuryNote;
+  if(ctx.pressure_note) contextDesc += ' Context: '+ctx.pressure_note;
+  
+  return { form, pressure, contextDesc, injuryNote, pts, md1_result: ctx.md1, md1_notes: ctx.md1_notes };
+}
+
+function getGamesPlayed(team) {
+  return KNOWN.filter(([a,b])=>a===team||b===team).length;
+}
+
+function calcStandingsFromResults() {
+  const pts={}, gd={}, gs={};
+  Object.keys(TP).forEach(t=>{pts[t]=0;gd[t]=0;gs[t]=0;});
+  KNOWN.forEach(([tA,tB,score,winner])=>{
+    const[sA,sB]=score.split('-').map(Number);
+    if(winner==='teamA'){pts[tA]=(pts[tA]||0)+3;}
+    else if(winner==='teamB'){pts[tB]=(pts[tB]||0)+3;}
+    else{pts[tA]=(pts[tA]||0)+1;pts[tB]=(pts[tB]||0)+1;}
+    gd[tA]=(gd[tA]||0)+(sA-sB);gd[tB]=(gd[tB]||0)+(sB-sA);
+    gs[tA]=(gs[tA]||0)+sA;gs[tB]=(gs[tB]||0)+sB;
+  });
+  return {pts,gd,gs};
+}
+
+// ── ALGORITHM ──
+function classifyMatchup(sA,sB){
+  const s=[sA,sB].sort().join('|');
+  if(s.includes('possession_buildup')&&s.includes('low_block_counter'))return{type:'POSSESSION VS LOW BLOCK',bd:0.38,fb:-0.05};
+  if(s.includes('high_press_vertical')&&s.includes('low_block_counter'))return{type:'PRESS VS COUNTER',bd:0.28,fb:0.05};
+  if(sA==='low_block_counter'&&sB==='low_block_counter')return{type:'LOW BLOCK VS LOW BLOCK',bd:0.50,fb:-0.10};
+  if(sA==='high_press_vertical'&&sB==='high_press_vertical')return{type:'PRESS VS PRESS',bd:0.25,fb:0.00};
+  if(s.includes('balanced_hybrid'))return{type:'HYBRID MATCHUP',bd:0.30,fb:0.03};
+  if(s.includes('unknown'))return{type:'UNKNOWN FACTOR',bd:0.20,fb:0.00};
+  return{type:'HYBRID MATCHUP',bd:0.30,fb:0.02};
+}
+
+function genKV(tA,tB,pA,pB,m,gap,isKO,ctxA,ctxB){
+  if(ctxA.injuryNote)return tA+' missing key players: '+ctxA.injuryNote+'. Reduced quality affects '+m.type.toLowerCase()+' effectiveness.';
+  if(ctxB.injuryNote)return tB+' missing key players: '+ctxB.injuryNote+'. This is a significant advantage for '+tA+'.';
+  if(m.type==='POSSESSION VS LOW BLOCK'){if(pA.style==='possession_buildup')return tA+' must score before 30 mins or '+tB+"'s low block becomes near-impenetrable. Draw probability surges to 52% if still 0-0 at HT.";return tA+"'s low block must withstand "+tB+"'s pressure for 60+ mins — a counter-attack goal before 70' wins this 67% of the time.";}
+  if(m.type==='PRESS VS COUNTER')return(ctxA.pressure==='must_win'?tA+' are in must-win mode — they will push forward aggressively leaving space for '+tB+"'s counter. High variance game.":tA+"'s high press must win the ball within 6 seconds or "+tB+"'s counter is lethal. Most variance-producing matchup type in tournament football.");
+  if(m.type==='LOW BLOCK VS LOW BLOCK')return 'Both teams defending deep creates 50%+ draw probability. This will be decided by a set piece or individual moment. '+(pA.sp>=8?tA:pB.sp>=8?tB:'Neither team')+' have the set piece advantage that becomes decisive.';
+  if(m.type==='PRESS VS PRESS')return 'Two high-pressing sides — expect 3+ goals and transition danger. The team winning the midfield battle in the first 15 minutes controls the whole game. Fitness and depth critical.';
+  if(pB.gk>=9)return tB+"'s world-class goalkeeper is the great equalizer. Even if "+tA+' dominate tactically, a single elite save changes the entire match.';
+  if(pA.gk>=9)return tA+"'s elite GK reduces "+tB+"'s threat significantly — even when under pressure they can hold shape.";
+  if(pA.star>=0.8)return tA+' are heavily dependent on their key player. If '+tB+' can neutralize that individual, '+tA+' have no plan B. High star-dependency teams underperform in knockouts by 15%.';
+  if(pB.star>=0.8)return 'Neutralizing '+tB+"'s star is "+tA+"'s entire game plan. History shows when a high star-dependency team's key man is shut down, they collapse.";
+  if(ctxA.pressure==='must_win'&&ctxB.pressure==='must_win')return 'Both teams must win — expect an open, high-variance game with both sides attacking. Scores first wins 72% of must-win vs must-win matchups.';
+  if(gap>3)return tA+' have a significant quality edge ('+gap.toFixed(1)+' adjusted gap) — but World Cup environments shrink quality gaps by ~30% vs club football.';
+  if(gap<-3)return tB+' have a commanding quality advantage ('+Math.abs(gap).toFixed(1)+' adjusted gap). '+tA+' need something extraordinary to compete.';
+  if(isKO)return 'No draw possible — both teams must commit forward eventually. The team with better depth in the final 20 minutes wins 64% of evenly-matched knockout games.';
+  return 'Evenly matched teams (gap: '+gap.toFixed(2)+') — first goal wins 68% of the time at this quality level. Pressure and form are the tiebreakers here.';
+}
+
+function calcAlgoCore(tA,tB,fA,fB,prA,prB,W,isKO,ctxA,ctxB){
+  const pA=TP[tA],pB=TP[tB];if(!pA||!pB)return null;
+  const aQ=pA.q*(CONF_M[pA.conf]||0.7),bQ=pB.q*(CONF_M[pB.conf]||0.7),gap=aQ-bQ;
+  const m=classifyMatchup(pA.style,pB.style);
+  let aW=gap>3?0.65:gap>1.5?0.55:gap>0?0.45:gap===0?0.35:0.25;
+  let dr=isKO?0:m.bd,bW=1-aW-dr;
+  const fS=(W.tournament_form||0.2)/DW.tournament_form,pS=(W.pressure_context||0.15)/DW.pressure_context;
+  const gS=(W.goalkeeper_quality||0.08)/DW.goalkeeper_quality,sS=(W.set_piece_threat||0.07)/DW.set_piece_threat;
+  const stS=(W.superstar_dependency||0.05)/DW.superstar_dependency,tS=(W.tactical_matchup||0.25)/DW.tactical_matchup;
+  aW*=(1+(FORM_M[fA]-1)*fS);bW*=(1+(FORM_M[fB]-1)*fS);
+  if(!isKO){
+    if(prA==='must_win'&&prB==='must_win'){dr-=0.08*pS;aW+=0.04*pS;bW+=0.04*pS;}
+    const PB={must_win:-0.08*pS,need_a_point:0.02*pS,free_to_play:0.05*pS,already_qualified:0.03*pS};
+    dr+=(PB[prB]||0);
+  }
+  if(pB.gk>=9){if(!isKO)dr+=0.05*gS;aW-=0.05*gS;}if(pA.gk>=9){bW-=0.04*gS;aW+=0.04*gS;}
+  if(pB.sp>=8){if(!isKO)dr+=0.04*sS;bW+=0.03*sS;aW-=0.07*sS;}if(pA.sp>=8){aW+=0.05*sS;if(!isKO)dr-=0.02*sS;bW-=0.03*sS;}
+  if(pA.star>=0.7){aW-=0.04*stS;if(!isKO)dr+=0.02*stS;bW+=0.02*stS;}
+  if(pB.star>=0.7){bW-=0.04*stS;if(!isKO)dr+=0.02*stS;aW+=0.02*stS;}
+  aW+=m.fb*tS;
+  aW=Math.max(isKO?0.08:0.05,aW);bW=Math.max(isKO?0.08:0.05,bW);dr=isKO?0:Math.max(0.05,dr);
+  const tot=aW+bW+dr;aW/=tot;bW/=tot;dr/=tot;
+  const aPct=Math.round(aW*100),bPct=Math.round(bW*100),dPct=isKO?0:Math.max(0,100-aPct-bPct);
+  const mx=Math.max(aW,bW,isKO?0:dr);
+  let pw=mx===aW?'teamA':mx===bW?'teamB':'draw';
+  let ps=pw==='teamA'?(aPct>60?'2-0 or 3-1':'2-1'):pw==='teamB'?(bPct>60?'2-0':'1-0 or 2-1'):'1-1 or 0-0';
+  const kv=genKV(tA,tB,pA,pB,m,gap,isKO,ctxA||{},ctxB||{});
+  return{tA,tB,aPct,bPct,dPct,pw,ps,matchup:m.type,gap,adjQA:aQ,adjQB:bQ,kv,isKO};
+}
+
+function quickSim(tA,tB,isKO=false,useForm=false){
+  const st=calcStandingsFromResults();
+  const ctxA=getTeamContext(tA,st.pts),ctxB=getTeamContext(tB,st.pts);
+  const fA=useForm?ctxA.form:'NOT_PLAYED',fB=useForm?ctxB.form:'NOT_PLAYED';
+  const r=calcAlgoCore(tA,tB,fA,fB,'free_to_play','free_to_play',DW,isKO,ctxA,ctxB);
+  if(!r)return{winner:tA,aPct:50,bPct:50,dPct:0};
+  return{winner:r.pw==='teamA'?tA:r.pw==='teamB'?tB:null,aPct:r.aPct,bPct:r.bPct,dPct:r.dPct};
+}
+
+// Run algorithm WITH full context when a match is clicked
+function runAlgoAuto(tA,tB,matchId,isKO){
+  const st=calcStandingsFromResults();
+  const ctxA=getTeamContext(tA,st.pts),ctxB=getTeamContext(tB,st.pts);
+  const r=calcAlgoCore(tA,tB,ctxA.form,ctxB.form,ctxA.pressure,ctxB.pressure,liveW||DW,isKO,ctxA,ctxB);
+  if(!r){toast('Team profiles not found','error');return;}
+  lastAlgoR=r;selMid=matchId;selTA=tA;selTB=tB;selKO=isKO;
+  // Auto-save algorithm prediction immediately — no manual button needed
+  sb.from('algorithm_predictions').upsert({match_id:matchId,team_a_win_pct:r.aPct,draw_pct:r.dPct,team_b_win_pct:r.bPct,predicted_winner:r.pw,predicted_score:r.ps,retroactive:false},{onConflict:'match_id'}).then(({error})=>{if(!error)console.log('Algo prediction auto-saved for',tA,'vs',tB);});
+  
+  const uL=liveW&&Object.keys(liveW).some(k=>Math.abs((liveW[k]||DW[k])-DW[k])>0.005);
+  document.getElementById('algo-result').innerHTML=`
+  <div class="card mb14">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
+      <div style="text-align:right;flex:1"><div style="font-family:'Anton',sans-serif;font-size:22px">${tA}</div><div style="font-size:11px;color:var(--muted);margin-top:3px">${SL[TP[tA]?.style]||'—'} · ${(TP[tA]?.q||'?')}/9</div>${ctxA.injuryNote?'<div style="font-size:11px;color:var(--draw);margin-top:3px">⚠️ '+ctxA.injuryNote+'</div>':''}</div>
+      <div style="padding:0 16px;font-size:11px;font-weight:700;color:var(--muted2);letter-spacing:2px">VS</div>
+      <div style="flex:1"><div style="font-family:'Anton',sans-serif;font-size:22px">${tB}</div><div style="font-size:11px;color:var(--muted);margin-top:3px">${SL[TP[tB]?.style]||'—'} · ${(TP[tB]?.q||'?')}/9</div>${ctxB.injuryNote?'<div style="font-size:11px;color:var(--draw);margin-top:3px">⚠️ '+ctxB.injuryNote+'</div>':''}</div>
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">
+      <span class="badge badge-blue">${r.matchup}</span>
+      <span class="badge badge-gray">${TGRP[tA]||'—'}</span>
+      <span class="badge badge-gray">Form: ${ctxA.form} vs ${ctxB.form}</span>
+      <span class="badge badge-yellow">Press: ${ctxA.pressure.replace(/_/g,' ')} vs ${ctxB.pressure.replace(/_/g,' ')}</span>
+      ${isKO?'<span class="badge badge-red">KNOCKOUT</span>':''}
+      ${uL?'<span class="badge badge-blue">🧠 Learned</span>':''}
+    </div>
+    <div style="margin-bottom:16px">
+      <div class="prob-row"><div class="prob-label">${tA}</div><div class="prob-track"><div class="prob-fill prob-fill-a" style="width:${r.aPct}%"></div></div><div class="prob-pct" style="color:#3b82f6">${r.aPct}%</div></div>
+      ${!isKO?'<div class="prob-row"><div class="prob-label">Draw</div><div class="prob-track"><div class="prob-fill prob-fill-d" style="width:'+r.dPct+'%"></div></div><div class="prob-pct" style="color:var(--draw)">'+r.dPct+'%</div></div>':''}
+      <div class="prob-row"><div class="prob-label">${tB}</div><div class="prob-track"><div class="prob-fill prob-fill-b" style="width:${r.bPct}%"></div></div><div class="prob-pct" style="color:var(--red)">${r.bPct}%</div></div>
+    </div>
+    <div class="sc3">
+      <div class="sc"><div class="sc-label">Score</div><div class="sc-val">${r.ps}</div></div>
+      <div class="sc"><div class="sc-label">Algorithm picks</div><div class="sc-val" style="font-size:13px;padding-top:2px">${r.pw==='teamA'?tA:r.pw==='teamB'?tB:'Draw'}</div></div>
+      <div class="sc"><div class="sc-label">Quality gap</div><div class="sc-val" style="font-size:14px">${r.gap.toFixed(2)}</div></div>
+    </div>
+    <div class="insight" style="margin-bottom:12px"><div class="insight-label">⚡ Key Variable</div><div class="insight-text">${r.kv}</div></div>
+    ${ctxA.md1_notes||ctxB.md1_notes?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">'+(ctxA.md1_notes?'<div style="background:var(--card2);border-radius:3px;padding:10px;font-size:11px;color:var(--muted)"><div style="font-weight:700;color:var(--text);margin-bottom:4px">'+tA+' MD1</div>'+ctxA.md1_notes+'</div>':'')+(ctxB.md1_notes?'<div style="background:var(--card2);border-radius:3px;padding:10px;font-size:11px;color:var(--muted)"><div style="font-weight:700;color:var(--text);margin-bottom:4px">'+tB+' MD1</div>'+ctxB.md1_notes+'</div>':'')+'</div>':''}
+    <button class="btn btn-dark btn-sm" onclick="saveAlgoPred()">💾 Save Algorithm Prediction</button>
+    <span id="algo-save-msg" style="font-size:12px;color:var(--win);margin-left:8px"></span>
+  </div>`;
+  document.getElementById('user-pred-panel').style.display='block';
+  document.getElementById('w-a').textContent=tA;document.getElementById('w-b').textContent=tB;
+  document.getElementById('w-draw').style.display=isKO?'none':'';
+  selW=null;document.querySelectorAll('.wo').forEach(b=>b.classList.remove('active'));
+  window.scrollTo({top:document.getElementById('algo-result').offsetTop-70,behavior:'smooth'});
+}
+
+function getProfileLine(team){const p=TP[team];if(!p)return'—';const gkL=p.gk>=9?'World Class GK':p.gk>=7?'Solid GK':'Avg GK';const spL=p.sp>=8?'Dangerous Set Pieces':p.sp>=6?'Decent Set Pieces':'Weak Set Pieces';return SL[p.style]+' · Q:'+p.q+'/9 · '+gkL+' · '+spL;}
+
+// Toast
+function toast(msg,type='ok'){const t=document.getElementById('toast');t.textContent=msg;t.className='show '+(type==='error'?'':'ok');setTimeout(()=>t.className='',3000);}
+function toggleExplain(id,btn){
+  const el=document.getElementById(id);
+  if(!el)return;
+  const isOpen=el.style.display==='block';
+  el.style.display=isOpen?'none':'block';
+  if(btn)btn.textContent=isOpen?'📋 Algo Explanation':'📋 Hide Explanation';
+}
+
+// Auth
+async function handleLogin(){const e=document.getElementById('login-email').value,p=document.getElementById('login-pw').value;setAuthMsg('Signing in...','success');const{data,error}=await sb.auth.signInWithPassword({email:e,password:p});if(error){setAuthMsg(error.message,'error');return;}initApp(data.user);}
+async function handleSignup(){const e=document.getElementById('signup-email').value,p=document.getElementById('signup-pw').value;const{error}=await sb.auth.signUp({email:e,password:p});if(error){setAuthMsg(error.message,'error');return;}setAuthMsg('Account created! Check email to confirm.','success');}
+async function handleLogout(){await sb.auth.signOut();document.getElementById('auth-screen').style.display='flex';document.getElementById('app-screen').style.display='none';}
+function showLogin(){document.getElementById('login-form').style.display='block';document.getElementById('signup-form').style.display='none';clearAuthMsg();}
+function showSignup(){document.getElementById('login-form').style.display='none';document.getElementById('signup-form').style.display='block';clearAuthMsg();}
+function setAuthMsg(msg,type){document.getElementById('auth-msg').innerHTML='<div class="msg msg-'+type+'">'+msg+'</div>';}
+function clearAuthMsg(){document.getElementById('auth-msg').innerHTML='';}
+
+// Init
+async function initApp(user){
+  CU=user;
+  document.getElementById('auth-screen').style.display='none';
+  document.getElementById('app-screen').style.display='block';
+  document.getElementById('user-email-disp').textContent=user.email;
+  await loadLW();await syncAll();await loadDashboard();
+  startPolling();
+  setTimeout(async()=>{await renderLive();await renderToday();},1500);
+}
+
+async function syncAll(){
+  // Explicit forced removal of known bad ghost rows (belt-and-suspenders, runs every login)
+  await sb.from('matches').delete().eq('team_a','Portugal').eq('team_b','Jordan');
+  await sb.from('matches').delete().eq('team_a','Jordan').eq('team_b','Portugal');
+
+  const{data:ex}=await sb.from('matches').select('id,team_a,team_b,is_completed,match_date,actual_score');
+  const exMap={};(ex||[]).forEach(m=>{exMap[m.team_a+'|'+m.team_b]=m;});
+  const schedMap={};SCHED.forEach(([tA,tB,grp,date])=>{schedMap[tA+'|'+tB]=date;schedMap[tB+'|'+tA]=date;});
+  const validPairs=new Set();SCHED.forEach(([tA,tB])=>{validPairs.add(tA+'|'+tB);validPairs.add(tB+'|'+tA);});
+
+  // Purge any ghost/invalid matches that don't correspond to a real scheduled pairing
+  // (e.g. leftover rows from earlier sessions with wrong team combinations)
+  if(ex&&ex.length>0){
+    for(const row of ex){
+      const k1=row.team_a+'|'+row.team_b,k2=row.team_b+'|'+row.team_a;
+      if(!validPairs.has(k1)&&!validPairs.has(k2)){
+        console.warn('Removing invalid ghost match:',row.team_a,'vs',row.team_b);
+        await sb.from('matches').delete().eq('id',row.id);
+        delete exMap[k1];delete exMap[k2];
+      }
+    }
+  }
+
+  for(const[tA,tB,grp,date] of SCHED){
+    const k=tA+'|'+tB;
+    if(!exMap[k]&&!exMap[tB+'|'+tA]){
+      await sb.from('matches').insert({team_a:tA,team_b:tB,group_name:grp,match_date:date,is_completed:false});
+      exMap[k]={is_completed:false,match_date:date};
+    }
+  }
+  for(const[tA,tB,score,winner,notes] of KNOWN){
+    const k=tA+'|'+tB;
+    const e=exMap[k]||exMap[tB+'|'+tA];
+    const schedDate=schedMap[k]||null;
+    if(e&&!e.is_completed){
+      // Not yet complete — mark it complete
+      const upd={actual_score:score,actual_result:winner,is_completed:true,match_notes:notes};
+      if(!e.match_date&&schedDate)upd.match_date=schedDate;
+      await sb.from('matches').update(upd).eq('team_a',tA).eq('team_b',tB);
+      if(e.id)await gradeMatchPredictions(e.id,winner);
+    } else if(e&&e.is_completed&&e.actual_score!==score){
+      // Already marked complete but score is wrong — fix it
+      const upd={actual_score:score,actual_result:winner,match_notes:notes};
+      if(!e.match_date&&schedDate)upd.match_date=schedDate;
+      await sb.from('matches').update(upd).eq('team_a',tA).eq('team_b',tB);
+      if(e.id)await gradeMatchPredictions(e.id,winner);
+    } else if(!e){
+      const{data:inserted}=await sb.from('matches').insert({team_a:tA,team_b:tB,group_name:TGRP[tA]||'',match_date:schedDate,is_completed:true,actual_score:score,actual_result:winner,match_notes:notes}).select('id').single();
+      if(inserted)await gradeMatchPredictions(inserted.id,winner);
+    } else {
+      // Already correct — just make sure predictions are graded
+      if(e.id)await gradeMatchPredictions(e.id,winner);
+    }
+  }
+  // Backfill any existing rows that are missing match_date — check both name orders
+  const{data:nullDates}=await sb.from('matches').select('id,team_a,team_b').is('match_date',null);
+  if(nullDates&&nullDates.length>0){
+    for(const row of nullDates){
+      const d=schedMap[row.team_a+'|'+row.team_b]||schedMap[row.team_b+'|'+row.team_a];
+      if(d)await sb.from('matches').update({match_date:d}).eq('id',row.id);
+    }
+  }
+  // Backfill grading: re-grade EVERY completed match's predictions every login.
+  // This is idempotent (safe to run repeatedly) and doesn't depend on was_correct
+  // being exactly null, since some DB schemas default it to false instead of null.
+  const{data:completedMatches}=await sb.from('matches').select('id,actual_result').eq('is_completed',true).not('actual_result','is',null);
+  if(completedMatches&&completedMatches.length>0){
+    for(const m of completedMatches){
+      await gradeMatchPredictions(m.id,m.actual_result);
+    }
+  }
+}
+
+function showPage(p,btn){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tabnav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');if(btn)btn.classList.add('active');
+  if(p==='dashboard')loadDashboard();if(p==='predictor')loadMS();if(p==='results')loadResults();
+  if(p==='bracket')loadBracket();if(p==='learning')loadLearning();if(p==='stats')loadStats();
+}
+
+async function loadLW(){
+  const{data}=await sb.from('algorithm_weights').select('*');
+  if(!data||data.length===0){liveW={...DW};return;}
+  liveW={};data.forEach(w=>{liveW[w.weight_name]=parseFloat(w.weight_value);});
+  const changed=data.some(w=>Math.abs(parseFloat(w.weight_value)-parseFloat(w.initial_value))>0.001);
+  if(changed){document.getElementById('lw-notice').style.display='block';const t=data.reduce((s,w)=>s+(w.times_adjusted||0),0);document.getElementById('lw-text').textContent='Self-adjusted '+t+' time(s) from match results.';}
+}
+
+// ESPN team name → our schedule name mapping
+const ESPN_NAME_MAP={
+  'United States':'United States','USA':'United States',
+  'South Korea':'South Korea','Korea Republic':'South Korea','Republic of Korea':'South Korea',
+  "Ivory Coast":"Côte d'Ivoire","Côte d'Ivoire":"Côte d'Ivoire",'Cote d\'Ivoire':"Côte d'Ivoire",
+  'Bosnia-Herzegovina':'Bosnia and Herzegovina','Bosnia & Herzegovina':'Bosnia and Herzegovina',
+  'Cabo Verde':'Cabo Verde','Cape Verde':'Cabo Verde',
+  'Turkey':'Türkiye','Türkiye':'Türkiye',
+  'DR Congo':'DR Congo','Congo DR':'DR Congo','Democratic Republic of Congo':'DR Congo',
+  'Iran':'Iran','IR Iran':'Iran',
+  'New Zealand':'New Zealand',
+};
+function espnName(n){return ESPN_NAME_MAP[n]||n;}
+
+async function apiCall(action,params={}){
+  const url=new URL(EFN);url.searchParams.append('action',action);
+  Object.entries(params).forEach(([k,v])=>url.searchParams.append(k,v));
+  try{
+    const r=await fetch(url.toString(),{headers:{'Content-Type':'application/json'}});
+    const j=await r.json();return j.data||null;
+  }catch(e){console.warn('API call failed:',e);return null;}
+}
+
+// Match window: 13:00 UTC (9 AM ET) to 07:00 UTC next day (3 AM ET) — covers all WC kickoffs
+function inMatchWindow(){
+  const h=new Date().getUTCHours();
+  return h>=13||h<=7;
+}
+
+function startPolling(){
+  // Immediate poll on load if in window
+  if(inMatchWindow())setTimeout(()=>pollLive(),3000);
+  setInterval(async()=>{
+    if(!CU)return;
+    if(inMatchWindow()){
+      const n=Date.now();
+      if(!lastPoll||n-lastPoll>30000){lastPoll=n;await pollLive();}
+    }
+    const n2=new Date();
+    if(n2.getHours()===0&&n2.getMinutes()===0){await syncAll();await loadDashboard();}
+  },15000);
+}
+
+async function pollLive(){
+  const d=await apiCall('live');
+  if(!d||d.length===0){
+    // Also try 'today' to catch matches ESPN marks differently
+    const td=await apiCall('today');
+    if(!td||td.length===0)return;
+    // Filter to only in-progress
+    const inProgress=td.filter(f=>['1H','2H','HT','ET'].includes(f.fixture?.status?.short));
+    if(inProgress.length===0)return;
+    await processLiveFixtures(inProgress);
+    return;
+  }
+  await processLiveFixtures(d);
+}
+
+async function processLiveFixtures(fixtures){
+  for(const f of fixtures){
+    const ft=f.fixture,teams=f.teams,goals=f.goals,ev=f.events||[];
+    const homeNameRaw=teams?.home?.name||'';const awayNameRaw=teams?.away?.name||'';
+    const homeName=espnName(homeNameRaw);const awayName=espnName(awayNameRaw);
+    if(!homeName||!awayName)continue;
+    const pA=TP[homeName]||{q:6,conf:'UEFA'},pB=TP[awayName]||{q:6,conf:'UEFA'};
+    const au=liveCalc(goals?.home||0,goals?.away||0,ft?.status?.elapsed||0,pA,pB);
+    const fixtureId=ft?.id||Math.abs(homeName.hashCode?.())||Date.now();
+    await sb.from('live_matches').upsert({
+      fixture_id:typeof fixtureId==='number'?fixtureId:parseInt(String(fixtureId).replace(/\D/g,''))||Date.now(),
+      team_a:homeName,team_b:awayName,
+      score_a:goals?.home||0,score_b:goals?.away||0,
+      minute:ft?.status?.elapsed||0,
+      status:ft?.status?.short||'1H',
+      events:JSON.stringify((ev||[]).slice(-5)),
+      last_updated:new Date().toISOString(),
+      algo_a_pct:au.a,algo_draw_pct:au.d,algo_b_pct:au.b
+    },{onConflict:'fixture_id'});
+
+    // Auto-complete finished matches
+    const s=ft?.status?.short;
+    if(s==='FT'||s==='AET'||s==='PEN'||s==='POST'){
+      const score=(goals?.home||0)+'-'+(goals?.away||0);
+      // Find match in DB by team names — fetch actual team_a/team_b to know correct order
+      const{data:dbMatch}=await sb.from('matches').select('id,team_a,team_b,is_completed')
+        .or(`and(team_a.eq."${homeName}",team_b.eq."${awayName}"),and(team_a.eq."${awayName}",team_b.eq."${homeName}")`).limit(1);
+      if(dbMatch&&dbMatch.length>0&&!dbMatch[0].is_completed){
+        const match=dbMatch[0];
+        // Determine winner relative to the DB's stored team_a/team_b order, not ESPN's order
+        const dbTeamAisHome=(match.team_a===homeName);
+        const homeScore=goals?.home||0,awayScore=goals?.away||0;
+        const finalScore=dbTeamAisHome?(homeScore+'-'+awayScore):(awayScore+'-'+homeScore);
+        let w;
+        if(homeScore===awayScore)w='draw';
+        else if(homeScore>awayScore)w=dbTeamAisHome?'teamA':'teamB';
+        else w=dbTeamAisHome?'teamB':'teamA';
+        await sb.from('matches').update({is_completed:true,actual_result:w,actual_score:finalScore}).eq('id',match.id);
+        // Remove from live_matches
+        await sb.from('live_matches').delete().eq('team_a',homeName).eq('team_b',awayName);
+        // Grade any existing algorithm/user predictions for this match
+        await gradeMatchPredictions(match.id,w);
+        toast(match.team_a+' '+finalScore+' '+match.team_b+' — FINAL','ok');
+        await loadDashboard();
+      }
+    }
+  }
+  const dash=document.getElementById('page-dashboard');
+  if(dash&&dash.classList.contains('active')){await renderLive();await renderToday();}
+}
+function liveCalc(sA,sB,min,pA,pB){
+  const tr=Math.max(0,90-min),tw=tr/90,diff=sA-sB;
+  const qg=(pA.q*(CONF_M[pA.conf]||0.7))-(pB.q*(CONF_M[pB.conf]||0.7));
+  let ba=qg>2?0.55:qg>0?0.45:0.35,bd=0.28,bb=1-ba-bd,a,d,b;
+  if(diff===0){a=Math.round((ba*tw+(sA>0?0.15:0.05))*100);d=Math.round((bd*tw+(1-tw)*0.7)*100);b=100-a-d;}
+  else if(diff>0){a=Math.round(Math.min(95,(ba+Math.min(diff*0.2,0.4)+(1-tw)*0.3)*100));d=Math.round(Math.max(2,(bd*tw*0.3)*100));b=100-a-d;}
+  else{b=Math.round(Math.min(95,(bb+Math.min(Math.abs(diff)*0.2,0.4)+(1-tw)*0.3)*100));d=Math.round(Math.max(2,(bd*tw*0.3)*100));a=100-b-d;}
+  return{a:Math.max(2,a),d:Math.max(2,d),b:Math.max(2,b)};
+}
+
+// Live section
+async function renderLive(){
+  const{data:live}=await sb.from('live_matches').select('*').in('status',['1H','HT','2H','ET','LIVE']).order('last_updated',{ascending:false});
+  const c=document.getElementById('live-section');if(!c)return;
+  if(!live||live.length===0){c.innerHTML='';return;}
+
+  // Build a set of all teams we KNOW have finished (from hardcoded KNOWN results)
+  const knownFinished=new Set();
+  KNOWN.forEach(([tA,tB])=>{knownFinished.add(tA+'|'+tB);knownFinished.add(tB+'|'+tA);});
+
+  // Also cross-check completed matches from DB
+  const{data:completedCheck}=await sb.from('matches').select('team_a,team_b').eq('is_completed',true);
+  (completedCheck||[]).forEach(m=>{knownFinished.add(m.team_a+'|'+m.team_b);knownFinished.add(m.team_b+'|'+m.team_a);});
+
+  const now=Date.now();
+  const trulyLive=[];
+  for(const m of live){
+    const key=m.team_a+'|'+m.team_b;
+    const staleByTime=(now-new Date(m.last_updated).getTime())>3*60*60*1000; // >3 hours old
+    const staleByResult=knownFinished.has(key);
+    if(staleByTime||staleByResult){
+      await sb.from('live_matches').delete().eq('team_a',m.team_a).eq('team_b',m.team_b);
+    } else {
+      trulyLive.push(m);
+    }
+  }
+  if(trulyLive.length===0){c.innerHTML='';return;}
+  c.innerHTML='<div class="sec-header mb14"><div><div class="sec-title"><span class="live-dot"></span>LIVE NOW</div></div></div>'+trulyLive.map(m=>{const ev=JSON.parse(m.events||'[]'),le=ev[ev.length-1];return'<div class="today-match live-card mb14"><div class="tm-top"><div class="tm-team right"><div>'+m.team_a+'</div><div class="tm-pct-a">'+m.algo_a_pct+'%</div></div><div class="tm-center"><div class="tm-score">'+m.score_a+' - '+m.score_b+'</div><div style="font-size:11px;color:var(--red);font-weight:700">'+m.minute+"' "+(m.status==='HT'?'HT':'')+'</div></div><div class="tm-team"><div>'+m.team_b+'</div><div class="tm-pct-b">'+m.algo_b_pct+'%</div></div></div>'+(le?'<div class="tm-bottom">⚽ '+(le.player?.name||'')+' '+(le.time?.elapsed||'')+"' | Draw: "+m.algo_draw_pct+'%</div>':'')+'</div>';}).join('');
+}
+
+// Today section with predictions
+async function renderToday(){
+  const now=new Date();
+  const todayStr=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  const todayGames=SCHED.filter(s=>s[3]===todayStr);
+  const c=document.getElementById('today-section');
+  const pp=document.getElementById('dash-pred-panel');
+  if(!c){return;}
+  if(todayGames.length===0){c.innerHTML='';if(pp)pp.innerHTML='';return;}
+  const{data:dbM}=await sb.from('matches').select('*');
+  const{data:liveM}=await sb.from('live_matches').select('*').in('status',['1H','HT','2H','ET','LIVE']);
+  const{data:uPreds}=await sb.from('user_predictions').select('*,matches(team_a,team_b)').eq('user_id',CU.id);
+  const st=calcStandingsFromResults();
+  const sortedGames=[...todayGames].sort((a,b)=>a[4].localeCompare(b[4]));
+  let html='<div class="sec-header mb14"><div><div class="sec-title">TODAY\'S MATCHES</div><div class="sec-sub">'+now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})+'</div></div></div>';
+  let predHtml='<div class="sec-header mb14"><div><div class="sec-title">YOUR PICKS TODAY</div><div class="sec-sub">Enter your prediction for each match — tracked vs algorithm</div></div></div>';
+  let hasPredPanel=false;
+
+  sortedGames.forEach(([tA,tB,grp,date,et])=>{
+    const db=dbM&&dbM.find(m=>(m.team_a===tA&&m.team_b===tB)||(m.team_a===tB&&m.team_b===tA));
+    const live=liveM&&liveM.find(m=>(m.team_a===tA&&m.team_b===tB)||(m.team_a===tB&&m.team_b===tA));
+    const done=db&&db.is_completed;
+    const score=done?db.actual_score:'';
+    const isLive=!!live&&!done;
+    let winnerA=false,winnerB=false,isDraw=false;
+    if(done&&score){const[sA,sB]=score.split('-').map(Number);if(sA>sB)winnerA=true;else if(sB>sA)winnerB=true;else isDraw=true;}
+    const ctxA=getTeamContext(tA,st.pts),ctxB=getTeamContext(tB,st.pts);
+    const r=calcAlgoCore(tA,tB,ctxA.form,ctxB.form,ctxA.pressure,ctxB.pressure,liveW||DW,false,ctxA,ctxB);
+    const pick=r?(r.pw==='teamA'?tA:r.pw==='teamB'?tB:'Draw'):'—';
+    const aPct=r?r.aPct:0,bPct=r?r.bPct:0,dPct=r?r.dPct:0;
+    const scorePreds=r?generateScorePredictions(tA,tB,r):[];
+
+    // Match card
+    html+='<div class="today-match '+(done?'done':isLive?'live-card':'upcoming')+' mb8"><div class="tm-top">';
+    html+='<div class="tm-team right"><div style="font-weight:700;font-size:14px;color:'+(done?(winnerA?'var(--win)':isDraw?'var(--muted)':'var(--loss)'):'var(--text)')+'">'+tA+'</div>';
+    if(!done)html+='<div class="tm-pct-a">'+aPct+'%</div>';
+    html+='</div><div class="tm-center">';
+    if(done){
+      const[sA,sB]=(score||'?-?').split('-');
+      html+='<div style="font-family:\'Anton\',sans-serif;font-size:22px;color:#ffffff;letter-spacing:1px">'+sA+' — '+sB+'</div><div style="font-size:10px;color:var(--win);font-weight:700;letter-spacing:1px">FINAL</div>';
+    } else if(isLive){
+      const lA=live.team_a===tA?live.score_a:live.score_b,lB=live.team_a===tA?live.score_b:live.score_a;
+      html+='<div style="font-family:\'Anton\',sans-serif;font-size:22px;color:#ffffff">'+lA+' — '+lB+'</div><div style="font-size:10px;color:var(--red);font-weight:700"><span class="live-dot"></span>'+live.minute+"'</div>";
+    } else {
+      html+='<div class="tm-time">'+et+'</div><div style="font-size:10px;color:var(--muted)">'+grp+'</div>';
+    }
+    html+='</div><div class="tm-team"><div style="font-weight:700;font-size:14px;color:'+(done?(winnerB?'var(--win)':isDraw?'var(--muted)':'var(--loss)'):'var(--text)')+'">'+tB+'</div>';
+    if(!done)html+='<div class="tm-pct-b">'+bPct+'%</div>';
+    html+='</div></div>';
+    if(!done&&r){
+      const topScore=scorePreds[0];
+      const predictedLine=topScore ? tA+' '+topScore.score+' '+tB : tA+' vs '+tB;
+      const explId='exp-'+(db?db.id:Math.random().toString(36).slice(2));
+      html+='<div class="tm-bottom">';
+      html+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border)">';
+      html+='<span style="font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);background:var(--red-glow);padding:3px 8px;border-radius:2px">Algo Guess</span>';
+      html+='<span style="font-family:\'Anton\',sans-serif;font-size:18px;color:#ffffff">'+predictedLine+'</span>';
+      html+='</div>';
+      html+='<div style="margin-bottom:8px"><strong style="color:var(--text)">'+pick+' to win'+(dPct>22?' · Draw '+dPct+'% chance':'')+'</strong></div>';
+      if(scorePreds.length>0){
+        html+='<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">';
+        scorePreds.forEach((sp,i)=>{html+='<div style="background:var(--card);border:1px solid '+(i===0?'var(--red)':'var(--border)')+';border-radius:3px;padding:4px 9px;font-size:11px;white-space:nowrap"><span style="font-family:\'Anton\',sans-serif;color:#ffffff;font-size:13px">'+sp.score+'</span> <span style="color:var(--muted)">'+sp.pct+'%</span></div>';});
+        html+='</div>';
+      }
+      html+='<button class="btn btn-outline btn-xs" onclick="toggleExplain(\''+explId+'\',this)">📋 Algo Explanation</button>';
+      html+='<div id="'+explId+'" style="display:none;margin-top:8px;background:var(--card2);border-left:3px solid var(--red);border-radius:0 3px 3px 0;padding:10px 12px">';
+      if(scorePreds.length>0){html+='<div style="font-size:12px;color:var(--text);margin-bottom:6px"><strong>Why '+topScore.score+'?</strong> '+scorePreds[0].reason+'</div>';}
+      html+='<div style="font-size:12px;color:var(--text)"><strong>Key Variable:</strong> '+r.kv+'</div>';
+      html+='</div>';
+      html+='</div>';
+    }
+    html+='</div>';
+
+    // Prediction entry for upcoming/live matches
+    if(!done&&db){
+      hasPredPanel=true;
+      const existingPred=uPreds&&uPreds.find(p=>p.match_id===db.id);
+      const mid=db.id;
+      // Calculate algo prediction for this match
+      const algoLabel=r?(r.pw==='teamA'?tA:r.pw==='teamB'?tB:'Draw'):'—';
+      const algoScorePred=scorePreds&&scorePreds[0]?scorePreds[0].score:'';
+      predHtml+='<div class="card mb8" id="pred-card-'+mid+'">';
+      predHtml+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><div style="font-weight:700">'+tA+' vs '+tB+'</div><span class="badge badge-red">'+grp+'</span></div>';
+      // Always show algo prediction
+      predHtml+='<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--card2);border-radius:3px;margin-bottom:10px">';
+      predHtml+='<span style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--red)">⚡ Algo</span>';
+      predHtml+='<span style="font-weight:700;color:var(--text)">'+algoLabel+'</span>';
+      if(algoScorePred)predHtml+='<span style="font-size:11px;color:var(--muted)">'+algoScorePred+' most likely</span>';
+      predHtml+='<span style="font-size:11px;color:#3b82f6;margin-left:auto">'+aPct+'% / '+bPct+'%</span>';
+      predHtml+='</div>';
+      if(existingPred){
+        const pw=existingPred.predicted_winner==='teamA'?tA:existingPred.predicted_winner==='teamB'?tB:'Draw';
+        const agree=pw===algoLabel;
+        predHtml+='<div style="display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--card2);border-radius:3px;margin-bottom:8px">';
+        predHtml+='<span style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--win)">👤 You</span>';
+        predHtml+='<span style="font-weight:700;color:var(--text)">'+pw+'</span>';
+        if(existingPred.predicted_score)predHtml+='<span style="font-size:11px;color:var(--muted)">'+existingPred.predicted_score+'</span>';
+        predHtml+='<span style="font-size:11px;font-weight:700;margin-left:auto;color:'+(agree?'var(--win)':'var(--draw)')+'">'+(agree?'✓ Agree':'↕ Differ')+'</span>';
+        predHtml+='</div>';
+        predHtml+='<button class="btn btn-outline btn-xs" onclick="clearDashPred(\''+mid+'\')">Change Pick</button>';
+      } else {
+        predHtml+='<div style="font-size:11px;color:var(--muted);margin-bottom:8px">Your pick:</div>';
+        predHtml+='<div style="display:flex;gap:6px;margin-bottom:8px">';
+        predHtml+='<div class="wo" style="flex:1;padding:7px 4px;font-size:12px" onclick="dashSelW(\''+mid+'\',\'teamA\',\''+tA+'\',\''+tB+'\',this)">'+tA+'</div>';
+        predHtml+='<div class="wo" style="flex:1;padding:7px 4px;font-size:12px" onclick="dashSelW(\''+mid+'\',\'draw\',\''+tA+'\',\''+tB+'\',this)">Draw</div>';
+        predHtml+='<div class="wo" style="flex:1;padding:7px 4px;font-size:12px" onclick="dashSelW(\''+mid+'\',\'teamB\',\''+tA+'\',\''+tB+'\',this)">'+tB+'</div>';
+        predHtml+='</div>';
+        predHtml+='<div style="display:flex;gap:6px;align-items:center">';
+        predHtml+='<input type="text" placeholder="Score (e.g. 2-1)" id="dscore-'+mid+'" style="flex:1;background:var(--black);border:1px solid var(--border2);border-radius:3px;padding:6px 10px;color:var(--text);font-size:12px;font-family:\'DM Sans\',sans-serif">';
+        predHtml+='<button class="btn btn-red btn-xs" onclick="saveDashPred(\''+mid+'\',\''+tA+'\',\''+tB+'\')">Save Pick</button>';
+        predHtml+='</div>';
+        predHtml+='<div id="dmsg-'+mid+'" style="font-size:11px;margin-top:5px"></div>';
+      }
+      predHtml+='</div>';
+    }
+  });
+
+  c.innerHTML=html;
+  if(pp)pp.innerHTML=hasPredPanel?predHtml:'';
+}
+
+let dashWinnerPicks={};
+function dashSelW(mid,val,tA,tB,el){
+  dashWinnerPicks[mid]=val;
+  const card=document.getElementById('pred-card-'+mid);
+  if(card)card.querySelectorAll('.wo').forEach(b=>b.classList.remove('active'));
+  if(el)el.classList.add('active');
+}
+async function saveDashPred(mid,tA,tB){
+  const winner=dashWinnerPicks[mid];const score=document.getElementById('dscore-'+mid)?.value||'';
+  const msg=document.getElementById('dmsg-'+mid);
+  if(!winner){if(msg)msg.textContent='Select a winner first';return;}
+  const{error}=await sb.from('user_predictions').upsert({user_id:CU.id,match_id:mid,predicted_winner:winner,predicted_score:score,confidence_level:3},{onConflict:'user_id,match_id'});
+  if(error){if(msg){msg.textContent='Error: '+(error.message||error.code||'unknown');msg.style.color='var(--loss)';}console.error('Save pred error:',error);return;}
+  toast('Pick saved!');await renderToday();await loadDashboard();
+}
+async function clearDashPred(mid){
+  await sb.from('user_predictions').delete().eq('user_id',CU.id).eq('match_id',mid);
+  await renderToday();
+}
+
+// Dashboard
+async function loadDashboard(){
+  const[mr,ar,ur]=await Promise.all([
+    sb.from('matches').select('*').eq('is_completed',true).order('match_date',{ascending:false}),
+    sb.from('algorithm_predictions').select('*,matches(team_a,team_b,actual_result,actual_score)'),
+    sb.from('user_predictions').select('*,matches(team_a,team_b,actual_result,actual_score)').eq('user_id',CU.id)
+  ]);
+  const ap=ar.data||[],up=ur.data||[];
+  const validSet=new Set();SCHED.forEach(([tA,tB])=>{validSet.add(tA+'|'+tB);validSet.add(tB+'|'+tA);});
+  const comp=(mr.data||[]).filter(m=>validSet.has(m.team_a+'|'+m.team_b));
+  const aC=ap.filter(p=>p.was_correct===true).length,aT=ap.filter(p=>p.was_correct!==null).length;
+  const uC=up.filter(p=>p.was_correct===true).length,uT=up.filter(p=>p.was_correct!==null).length;
+  let uPts=0,aPts=0;
+  up.forEach(p=>{if(p.was_correct)uPts+=(p.predicted_score===p.matches?.actual_score)?3:1;});
+  ap.forEach(p=>{if(p.was_correct)aPts+=(p.predicted_score===p.matches?.actual_score)?3:1;});
+  const uPct=uT>0?Math.round((uC/uT)*100):0,aPct=aT>0?Math.round((aC/aT)*100):0;
+  document.getElementById('d-uc').textContent=uC;document.getElementById('d-uc-sub').textContent='of '+uT+' picks';
+  document.getElementById('d-upct').textContent=uT>0?uPct+'%':'—';
+  document.getElementById('d-ac').textContent=aC;document.getElementById('d-ac-sub').textContent='of '+aT+' picks';
+  document.getElementById('d-upts').textContent=uPts;document.getElementById('d-apts').textContent=aPts;
+  const diff=uC-aC;document.getElementById('d-lead').textContent=diff===0?'TIE':diff>0?'+'+diff:diff;
+  document.getElementById('d-lead-sub').textContent=diff>0?"You're ahead":diff<0?"Algorithm leads":"All square";
+  document.getElementById('ab-u').style.width=uPct+'%';document.getElementById('ab-a').style.width=aPct+'%';
+  document.getElementById('ap-u').textContent=uPct+'%';document.getElementById('ap-a').textContent=aPct+'%';
+  await renderLive();await renderToday();
+  const el=document.getElementById('d-recent');
+  if(comp.length===0){el.innerHTML='<div class="empty"><div style="font-size:32px;margin-bottom:10px">📋</div>No completed matches yet</div>';return;}
+  el.innerHTML='';
+  const byDate={};comp.forEach(m=>{const d=getDateStr(m.match_date)||'unknown';if(!byDate[d])byDate[d]=[];byDate[d].push(m);});
+  const dates=Object.keys(byDate).sort((a,b)=>b.localeCompare(a)).slice(0,5);
+  dates.forEach(date=>{
+    const label=fmtDateLong(date)||'Unknown';
+    el.innerHTML+='<div class="date-hdr">'+label+'</div>';
+    byDate[date].forEach(m=>{
+      const uPr=up.find(p=>p.match_id===m.id),aPr=ap.find(p=>p.match_id===m.id);
+      const uB=uPr?(uPr.was_correct?'<span class="badge badge-green">✓</span>':'<span class="badge badge-red">✗</span>'):'';
+      const aB=aPr?(aPr.was_correct?'<span class="badge badge-blue">⚡✓</span>':'<span class="badge badge-gray">⚡✗</span>'):'';
+      let winA=false,winB=false,isDraw=false;
+      if(m.actual_score){const[sA,sB]=m.actual_score.split('-').map(Number);if(sA>sB)winA=true;else if(sB>sA)winB=true;else isDraw=true;}
+      const cA=winA?'var(--win)':isDraw?'var(--muted)':'var(--loss)';
+      const cB=winB?'var(--win)':isDraw?'var(--muted)':'var(--loss)';
+      const[scoreA,scoreB]=(m.actual_score||'?-?').split('-');
+      el.innerHTML+='<div class="res-row" style="cursor:pointer" onclick="openDetail(\''+m.id+'\')"><div style="text-align:right;font-weight:700;color:'+cA+'">'+m.team_a+'</div><div style="text-align:center;font-family:\'Anton\',sans-serif;font-size:15px;color:#ffffff;white-space:nowrap">'+scoreA+' - '+scoreB+'</div><div style="font-weight:700;color:'+cB+'">'+m.team_b+'</div><div style="display:flex;gap:3px">'+uB+aB+'</div><div><span class="badge badge-red">'+(m.group_name||'—')+'</span></div></div>';
+    });
+    el.innerHTML+='<div style="margin-bottom:12px"></div>';
+  });
+}
+
+// Match selector
+function getDateStr(match_date){
+  if(!match_date)return'';
+  // Supabase may return full ISO or just date string - extract first 10 chars
+  const d=String(match_date).substring(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return'';
+  return d;
+}
+function fmtDate(dateStr){
+  const d=getDateStr(dateStr);if(!d)return'';
+  const[y,m,day]=d.split('-').map(Number);
+  return new Date(y,m-1,day).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+}
+function fmtDateLong(dateStr){
+  const d=getDateStr(dateStr);if(!d)return'';
+  const[y,m,day]=d.split('-').map(Number);
+  return new Date(y,m-1,day).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+}
+function generateScorePredictions(tA,tB,r){
+  const pA=TP[tA],pB=TP[tB];if(!pA||!pB)return[];
+  const gap=r.adjQA-r.adjQB;
+  const isFav=r.pw==='teamA';const favQ=isFav?pA.q:pB.q;const undQ=isFav?pB.q:pA.q;
+  const fav=isFav?tA:tB,und=isFav?tB:tA;
+  let preds=[];
+
+  if(r.pw==='draw'){
+    preds=[
+      {score:'1-1',pct:34,reason:'Most common draw scoreline at WC — both teams create chances but neither breaks through decisively.'},
+      {score:'0-0',pct:22,reason:'Tactical battle with both defenses organized — especially likely if '+pB.style==='low_block_counter'?tB+' parks the bus.':'set piece threats cancel each other out.'},
+      {score:'2-2',pct:14,reason:'Open game with both teams committing forward — likely if '+tA+' score early and '+tB+' chase.'},
+    ];
+  } else if(Math.abs(gap)>3){
+    // Strong favorite
+    preds=[
+      {score:isFav?'2-0':'0-2',pct:28,reason:fav+' quality advantage ('+Math.abs(gap).toFixed(1)+' gap) is decisive — two goals without reply is the most likely dominant outcome.'},
+      {score:isFav?'2-1':'1-2',pct:22,reason:und+' will create at least one chance — this adds a consolation while '+fav+' still win comfortably.'},
+      {score:isFav?'3-1':'1-3',pct:16,reason:fav+' push on after taking the lead — late 3rd goal as '+und+' open up chasing the game.'},
+    ];
+  } else if(Math.abs(gap)>1.5){
+    // Moderate favorite
+    preds=[
+      {score:isFav?'2-1':'1-2',pct:26,reason:fav+' edge gives a close but decisive win — '+und+' score but cannot equalize.'},
+      {score:isFav?'1-0':'0-1',pct:22,reason:'Tight game decided by a single goal — likely a set piece or counter given the defensive solidity of both teams.'},
+      {score:isFav?'2-0':'0-2',pct:16,reason:fav+' dominant for long periods and convert two opportunities while keeping a clean sheet.'},
+    ];
+  } else {
+    // Close match
+    preds=[
+      {score:isFav?'1-0':'0-1',pct:24,reason:'Narrow win for '+fav+' — evenly matched but '+fav+"'s slight edge tells in a tight game decided by one goal."},
+      {score:'1-1',pct:20,reason:und+' likely to equalize after '+fav+' take the lead — pressure context and form make a draw realistic.'},
+      {score:isFav?'2-1':'1-2',pct:18,reason:fav+' win after '+und+' equalize — the better team eventually finds a winner late in the second half.'},
+    ];
+  }
+  // Flip scores if teamB is the predicted winner
+  if(!isFav&&r.pw!=='draw'){preds=preds.map(p=>({...p,score:p.score.split('-').reverse().join('-')}));}
+  return preds;
+}
+
+async function loadMS(){
+  const c=document.getElementById('ms-container');c.innerHTML='<div class="loading">Loading...</div>';
+  const{data:matches}=await sb.from('matches').select('*').order('match_date',{ascending:true});
+  if(!matches||matches.length===0){c.innerHTML='<div class="empty">No matches</div>';return;}
+  const now=new Date();
+  // Use local date to avoid UTC offset bug
+  const todayStr=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  const todayAll=matches.filter(m=>getDateStr(m.match_date)===todayStr);
+  const todayUnplayed=todayAll.filter(m=>!m.is_completed);
+  const todayDone=todayAll.filter(m=>m.is_completed);
+  const upcoming=matches.filter(m=>!m.is_completed&&getDateStr(m.match_date)>todayStr);
+  const completed=[...todayDone,...matches.filter(m=>m.is_completed&&getDateStr(m.match_date)!==todayStr)].sort((a,b)=>getDateStr(b.match_date).localeCompare(getDateStr(a.match_date)));
+  let html='';
+  if(todayUnplayed.length>0){html+=msSection('Today — '+now.toLocaleDateString('en-US',{month:'long',day:'numeric'}),todayUnplayed,false,'var(--red)');}
+  if(upcoming.length>0){html+=msSection('Upcoming',upcoming,false,'var(--muted)');}
+  if(completed.length>0){html+=msSection('Completed — click for retroactive prediction',completed,true,'var(--muted)');}
+  c.innerHTML=html;
+}
+function msSection(label,matches,showDone,color){
+  let h='<div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:'+color+';margin:14px 0 8px">'+label+'</div><div class="ms-grid">';
+  matches.forEach(m=>{
+    const s=SCHED.find(x=>x[0]===m.team_a&&x[1]===m.team_b);
+    const et=s?s[4]:'';
+    const d=fmtDate(m.match_date);
+    const done=m.is_completed;
+    let winA=false,winB=false,isDraw=false;
+    if(done&&m.actual_score){const[sA,sB]=m.actual_score.split('-').map(Number);if(sA>sB)winA=true;else if(sB>sA)winB=true;else isDraw=true;}
+    const colorA=done?(winA?'var(--win)':isDraw?'var(--muted)':'var(--loss)'):'var(--text)';
+    const colorB=done?(winB?'var(--win)':isDraw?'var(--muted)':'var(--loss)'):'var(--text)';
+    h+='<div class="ms-card '+(done?'done':'')+'" onclick="selectMS(\''+m.id+'\',\''+m.team_a+'\',\''+m.team_b+'\',false,event)">';
+    if(done){
+      // Clean compact layout: Team A [score] Team B on one line
+      const[scoreA,scoreB]=(m.actual_score||'').split('-');
+      h+='<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px">';
+      h+='<span style="font-weight:700;font-size:12px;color:'+colorA+';flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+m.team_a+'</span>';
+      h+='<span style="font-family:\'Anton\',sans-serif;font-size:15px;color:#ffffff;white-space:nowrap;padding:0 4px">'+scoreA+' - '+scoreB+'</span>';
+      h+='<span style="font-weight:700;font-size:12px;color:'+colorB+';flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right">'+m.team_b+'</span>';
+      h+='</div>';
+    } else {
+      h+='<div class="ms-teams"><span class="ms-team" style="font-size:12px">'+m.team_a+'</span><span class="ms-vs">VS</span><span class="ms-team" style="font-size:12px">'+m.team_b+'</span></div>';
+    }
+    h+='<div class="ms-meta"><span class="badge badge-red">'+(m.group_name||'')+'</span>'+(done?'<span class="badge badge-green">Final</span>':'<span style="font-size:10px;color:var(--muted)">'+et+(d?' · '+d:'')+'</span>')+'</div>';
+    h+='</div>';
+  });
+  return h+'</div>';
+}
+function selectMS(id,tA,tB,isKO,evt){
+  document.querySelectorAll('.ms-card').forEach(c=>c.classList.remove('selected'));
+  if(evt&&evt.currentTarget)evt.currentTarget.classList.add('selected');
+  runAlgoAuto(tA,tB,id,isKO||false);
+}
+
+async function saveAlgoPred(){
+  if(!lastAlgoR||!selMid)return;
+  const{error}=await sb.from('algorithm_predictions').upsert({match_id:selMid,team_a_win_pct:lastAlgoR.aPct,draw_pct:lastAlgoR.dPct,team_b_win_pct:lastAlgoR.bPct,predicted_winner:lastAlgoR.pw,predicted_score:lastAlgoR.ps,retroactive:false},{onConflict:'match_id'});
+  document.getElementById('algo-save-msg').textContent=error?'✗ Error':'✓ Saved!';if(!error)toast('Algorithm prediction saved!');
+}
+function selWinner(v){selW=v;['w-a','w-draw','w-b'].forEach(id=>document.getElementById(id).classList.remove('active'));if(v==='teamA')document.getElementById('w-a').classList.add('active');if(v==='draw'&&!selKO)document.getElementById('w-draw').classList.add('active');if(v==='teamB')document.getElementById('w-b').classList.add('active');}
+function selConf(n){confVal=n;for(let i=1;i<=5;i++)document.getElementById('c-'+i).classList.toggle('active',i===n);}
+async function savePrediction(){
+  if(!lastAlgoR){showPM('Run algorithm first','error');return;}
+  if(!selW){showPM('Select a winner','error');return;}
+  if(!selMid){showPM('No match selected','error');return;}
+  const score=document.getElementById('p-score').value;
+  const{error}=await sb.from('user_predictions').upsert({user_id:CU.id,match_id:selMid,predicted_winner:selW,predicted_score:score,confidence_level:confVal},{onConflict:'user_id,match_id'});
+  if(error){showPM('Error: '+error.message,'error');return;}
+  showPM('✓ Saved!','success');toast('Prediction saved!');
+}
+function showPM(msg,type){document.getElementById('pred-msg').innerHTML='<div class="msg msg-'+type+'">'+msg+'</div>';}
+
+// Results
+async function loadResults(){
+  // Fetch DB matches and predictions
+  const[{data:rawMatches},{data:aP},{data:uP}]=await Promise.all([
+    sb.from('matches').select('*').eq('is_completed',true).order('match_date',{ascending:false}),
+    sb.from('algorithm_predictions').select('*'),
+    sb.from('user_predictions').select('*').eq('user_id',CU.id)
+  ]);
+  const validSet=new Set();SCHED.forEach(([tA,tB])=>{validSet.add(tA+'|'+tB);validSet.add(tB+'|'+tA);});
+  const dbMatches=(rawMatches||[]).filter(m=>validSet.has(m.team_a+'|'+m.team_b));
+  _mc={};dbMatches.forEach(m=>{_mc[m.id]=m;});
+
+  // Build a combined list from KNOWN (ground truth) + DB (for IDs/predictions)
+  // KNOWN is always correct; DB provides match IDs for linking predictions
+  const dbMap={};dbMatches.forEach(m=>{dbMap[m.team_a+'|'+m.team_b]=m;dbMap[m.team_b+'|'+m.team_a]=m;});
+  const schedMap={};SCHED.forEach(([tA,tB,grp,date])=>{schedMap[tA+'|'+tB]={date,grp};schedMap[tB+'|'+tA]={date,grp};});
+  const st=calcStandingsFromResults();
+
+  // Group by date
+  const byDate={};
+  KNOWN.forEach(([tA,tB,score,winner,notes])=>{
+    const dbM=dbMap[tA+'|'+tB];
+    const schedInfo=schedMap[tA+'|'+tB]||{};
+    const date=dbM?.match_date?getDateStr(dbM.match_date):schedInfo.date||'unknown';
+    if(!byDate[date])byDate[date]=[];
+    byDate[date].push({tA,tB,score,winner,notes,dbM,schedInfo});
+  });
+
+  const el=document.getElementById('results-list');
+  const dates=Object.keys(byDate).sort((a,b)=>b.localeCompare(a));
+  let html='';
+  dates.forEach(date=>{
+    const label=date&&date!=='unknown'?fmtDateLong(date):'Unknown Date';
+    const dm=byDate[date];
+    html+='<div class="date-hdr">'+label+' · '+dm.length+' match'+(dm.length>1?'es':'')+'</div>';
+    dm.forEach(({tA,tB,score,winner,notes,dbM,schedInfo})=>{
+      const[sA,sB]=(score||'?-?').split('-').map(Number);
+      const winA=sA>sB,winB=sB>sA,isDraw=sA===sB;
+      const cA=winA?'var(--win)':isDraw?'var(--muted)':'var(--loss)';
+      const cB=winB?'var(--win)':isDraw?'var(--muted)':'var(--loss)';
+
+      // Get algo prediction — from DB if saved, otherwise calculate inline
+      let algoPickLabel='',algoCorrect=null,algoScore='';
+      const ha=dbM&&aP&&aP.find(p=>p.match_id===dbM.id);
+      if(ha){
+        algoPickLabel=ha.predicted_winner==='teamA'?tA:ha.predicted_winner==='teamB'?tB:'Draw';
+        algoScore=ha.predicted_score||'';
+        algoCorrect=ha.was_correct;
+      } else {
+        // Calculate inline from algorithm
+        const ctxA=getTeamContext(tA,st.pts),ctxB=getTeamContext(tB,st.pts);
+        const r=calcAlgoCore(tA,tB,ctxA.form,ctxB.form,ctxA.pressure,ctxB.pressure,DW,false,ctxA,ctxB);
+        if(r){
+          algoPickLabel=r.pw==='teamA'?tA:r.pw==='teamB'?tB:'Draw';
+          algoScore=r.ps;
+          // Grade it: was it correct?
+          const algoWinner=r.pw;
+          algoCorrect=algoWinner===winner;
+        }
+      }
+
+      // Get user prediction
+      const hu=dbM&&uP&&uP.find(p=>p.match_id===dbM.id);
+      const userPickLabel=hu?(hu.predicted_winner==='teamA'?tA:hu.predicted_winner==='teamB'?tB:'Draw'):'';
+      const userScore=hu?.predicted_score||'';
+      const userCorrect=hu?.was_correct;
+
+      const algoBadge=algoPickLabel?
+        '<span style="font-size:10px;padding:2px 6px;background:'+(algoCorrect===true?'rgba(59,130,246,0.15)':algoCorrect===false?'rgba(136,136,136,0.1)':'rgba(136,136,136,0.08)')+';color:'+(algoCorrect===true?'#60a5fa':'var(--muted)')+';border-radius:2px;font-weight:700;white-space:nowrap">⚡'+algoPickLabel+(algoScore?' '+algoScore:'')+(algoCorrect===true?' ✓':algoCorrect===false?' ✗':'')+'</span>':'';
+      const userBadge=userPickLabel?
+        '<span style="font-size:10px;padding:2px 6px;background:'+(userCorrect===true?'rgba(34,197,94,0.12)':userCorrect===false?'rgba(239,68,68,0.1)':'rgba(136,136,136,0.08)')+';color:'+(userCorrect===true?'var(--win)':userCorrect===false?'var(--loss)':'var(--muted)')+';border-radius:2px;font-weight:700;white-space:nowrap">👤'+userPickLabel+(userScore?' '+userScore:'')+(userCorrect===true?' ✓':userCorrect===false?' ✗':'')+'</span>':'';
+
+      html+='<div style="display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;padding:9px 12px;background:var(--card);border:1px solid var(--border);border-left:3px solid var(--red);border-radius:4px;margin-bottom:4px;gap:10px">'+
+        '<div style="text-align:right;font-weight:700;font-size:13px;color:'+cA+'">'+tA+'</div>'+
+        '<div style="text-align:center;font-family:\'Anton\',sans-serif;font-size:16px;color:#ffffff;white-space:nowrap;min-width:60px">'+sA+' - '+sB+'</div>'+
+        '<div style="font-weight:700;font-size:13px;color:'+cB+'">'+tB+'</div>'+
+        '<div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end;min-width:130px">'+
+          algoBadge+userBadge+
+          (dbM?'<button class="btn btn-dark btn-xs" style="margin-top:3px" onclick="openDetail(\''+dbM.id+'\')">View</button>':'')+'</div>'+
+      '</div>';
+    });
+    html+='<div style="margin-bottom:10px"></div>';
+  });
+  el.innerHTML=html||'<div class="empty">No results yet</div>';
+}
+
+// BRACKET
+function switchBrTab(tab,btn){
+  document.querySelectorAll('.bt').forEach(b=>b.classList.remove('active'));btn.classList.add('active');
+  ['algo','live','mine'].forEach(t=>document.getElementById('br-'+t).style.display='none');
+  document.getElementById('br-'+tab).style.display='block';
+  if(tab==='algo')renderAlgoBracket();
+  if(tab==='live')renderLiveBracket();
+  if(tab==='mine')renderMyBracket();
+}
+async function loadBracket(){renderAlgoBracket();}
+
+function simGroupRR(teams,useForm){
+  const pts={},gd={};teams.forEach(t=>{pts[t]=0;gd[t]=0;});
+  for(let i=0;i<teams.length;i++){for(let j=i+1;j<teams.length;j++){const r=quickSim(teams[i],teams[j],false,useForm);if(r.winner===teams[i]){pts[teams[i]]+=3;gd[teams[i]]+=1;gd[teams[j]]-=1;}else if(r.winner===teams[j]){pts[teams[j]]+=3;gd[teams[j]]+=1;gd[teams[i]]-=1;}else{pts[teams[i]]+=1;pts[teams[j]]+=1;}}}
+  const s=[...teams].sort((a,b)=>pts[b]!==pts[a]?pts[b]-pts[a]:gd[b]-gd[a]);
+  return{first:s[0],second:s[1],third:s[2]};
+}
+function buildR32(standings){
+  return[[standings.A.first,standings.B.second],[standings.C.first,standings.D.second],[standings.E.first,standings.F.second],[standings.G.first,standings.H.second],[standings.I.first,standings.J.second],[standings.K.first,standings.L.second],[standings.B.first,standings.A.second],[standings.D.first,standings.C.second],[standings.F.first,standings.E.second],[standings.H.first,standings.G.second],[standings.J.first,standings.I.second],[standings.L.first,standings.K.second],[standings.A.third,standings.C.third],[standings.E.third,standings.G.third],[standings.I.third,standings.K.third],[standings.B.third,standings.D.third]];
+}
+function simKORound(matchups,useForm){return matchups.map(([a,b])=>{if(!a||!b)return a||b;const r=quickSim(a,b,true,useForm);return r.winner||a;});}
+function buildBracket(standings,useForm){
+  const r32=buildR32(standings);
+  const r16t=simKORound(r32,useForm);const r16=[...Array(8)].map((_,i)=>[r16t[i*2],r16t[i*2+1]]);
+  const qft=simKORound(r16,useForm);const qf=[...Array(4)].map((_,i)=>[qft[i*2],qft[i*2+1]]);
+  const sft=simKORound(qf,useForm);const sf=[[sft[0],sft[1]],[sft[2],sft[3]]];
+  const ft=simKORound(sf,useForm);const champ=quickSim(ft[0],ft[1],true,useForm).winner||ft[0];
+  return{r32,r16,qf,sf,final:[[ft[0],ft[1]]],champ,r16t,qft,sft,ft};
+}
+function renderBRound(label,matchups,winners){
+  return'<div class="brnd"><div class="brnd-label">'+label+'</div>'+matchups.map(([a,b],i)=>{const r=quickSim(a||'TBD',b||'TBD',true,false),w=winners?winners[i]:r.winner;return'<div class="bmatch"><div class="bteam '+(w===a?'winner':!a?'tbd':'')+'">'+(a||'TBD')+'<span class="bpct">'+(a&&b?r.aPct+'%':'')+'</span></div><div class="bteam '+(w===b?'winner':!b?'tbd':'')+'">'+(b||'TBD')+'<span class="bpct">'+(a&&b?r.bPct+'%':'')+'</span></div></div>';}).join('')+'</div>';
+}
+function renderAlgoBracket(){
+  const c=document.getElementById('br-algo-content');c.innerHTML='<div class="loading">Simulating...</div>';
+  const standings={};Object.entries(GTEAMS).forEach(([g,teams])=>{standings[g]=simGroupRR(teams,false);});
+  const b=buildBracket(standings,false);
+  c.innerHTML='<div style="text-align:center;padding:18px;background:linear-gradient(135deg,var(--red-glow),transparent);border:1px solid var(--red);border-radius:5px;margin-bottom:16px"><div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--red);margin-bottom:6px">🏆 Algorithm Champion</div><div style="font-family:\'Anton\',sans-serif;font-size:32px;color:var(--white)">'+b.champ+'</div><div style="font-size:11px;color:var(--muted);margin-top:4px">Frozen pre-tournament profiles · Does not update with actual results</div></div><div class="bracket-scroll"><div class="bracket-rounds">'+renderBRound('R32',b.r32)+renderBRound('R16',b.r16)+renderBRound('Quarters',b.qf)+renderBRound('Semis',b.sf)+renderBRound('Final',b.final)+'</div></div>';
+}
+async function renderLiveBracket(){
+  const c=document.getElementById('br-live-content');c.innerHTML='<div class="loading">Calculating live standings...</div>';
+  const{data:matches}=await sb.from('matches').select('*').eq('is_completed',true);
+  const pts={},gd={},gs={};Object.keys(TP).forEach(t=>{pts[t]=0;gd[t]=0;gs[t]=0;});
+  if(matches){matches.filter(m=>m.group_name?.startsWith('Group')).forEach(m=>{if(!m.actual_score)return;const[sA,sB]=m.actual_score.split('-').map(Number);if(m.actual_result==='teamA'){pts[m.team_a]=(pts[m.team_a]||0)+3;}else if(m.actual_result==='teamB'){pts[m.team_b]=(pts[m.team_b]||0)+3;}else{pts[m.team_a]=(pts[m.team_a]||0)+1;pts[m.team_b]=(pts[m.team_b]||0)+1;}gd[m.team_a]=(gd[m.team_a]||0)+(sA-sB);gd[m.team_b]=(gd[m.team_b]||0)+(sB-sA);gs[m.team_a]=(gs[m.team_a]||0)+sA;gs[m.team_b]=(gs[m.team_b]||0)+sB;});}
+  const standings={};
+  Object.entries(GTEAMS).forEach(([g,teams])=>{
+    const hasResults=teams.some(t=>(pts[t]||0)>0);
+    if(hasResults){const s=[...teams].sort((a,b)=>{const pd=(pts[b]||0)-(pts[a]||0);if(pd!==0)return pd;const gdd=(gd[b]||0)-(gd[a]||0);if(gdd!==0)return gdd;return(gs[b]||0)-(gs[a]||0);});standings[g]={first:s[0],second:s[1],third:s[2]};}
+    else{standings[g]=simGroupRR(teams,true);}
+  });
+  const b=buildBracket(standings,true);
+  const ts=new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  c.innerHTML='<div style="text-align:center;padding:18px;background:linear-gradient(135deg,rgba(34,197,94,0.1),transparent);border:1px solid var(--win);border-radius:5px;margin-bottom:16px"><div style="font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--win);margin-bottom:6px"><span class="live-dot"></span>Most Likely Winner Right Now</div><div style="font-family:\'Anton\',sans-serif;font-size:32px;color:var(--white)">'+b.champ+'</div><div style="font-size:11px;color:var(--muted);margin-top:4px">Updates at midnight · Calculated: '+ts+'</div></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px">'+Object.entries(standings).map(([g,s])=>'<div style="background:var(--card2);border:1px solid var(--border);border-radius:3px;padding:8px;text-align:center"><div style="font-size:10px;color:var(--red);font-weight:700;margin-bottom:3px">Group '+g+'</div><div style="font-size:11px;font-weight:700">'+s.first+'</div><div style="font-size:10px;color:var(--muted)">'+s.second+'</div></div>').join('')+'</div><div class="bracket-scroll"><div class="bracket-rounds">'+renderBRound('R32 Projected',b.r32)+renderBRound('R16',b.r16)+renderBRound('Quarters',b.qf)+renderBRound('Semis',b.sf)+renderBRound('Final',b.final)+'</div></div>';
+}
+
+// ── MY BRACKET ──
+let myBracketPicks={r32:{},r16:{},qf:{},sf:{},final:{}};
+let myBracketScores={};
+function renderMyBracket(){
+  const c=document.getElementById('br-mine-content');
+  // Build algo predicted R32 matchups to show user
+  const standings={};Object.entries(GTEAMS).forEach(([g,teams])=>{standings[g]=simGroupRR(teams,true);});
+  const r32=buildR32(standings);
+  // Load saved picks from localStorage
+  try{const saved=localStorage.getItem('wc26_bracket');if(saved){const p=JSON.parse(saved);myBracketPicks=p.picks||{r32:{},r16:{},qf:{},sf:{},final:{}};myBracketScores=p.scores||{};}}catch(e){}
+  renderMyBracketUI(r32,c);
+}
+function renderMyBracketUI(r32,c){
+  let html='<div style="margin-bottom:16px"><div class="insight"><div class="insight-label">How it works</div><div class="insight-text">Pick your winner for each matchup. The algorithm shows its win probability under your pick so you can see where you agree or disagree. Submit a scoreline too and we\'ll track you vs the algorithm\'s predicted score.</div></div></div>';
+  // R32
+  html+='<div class="ub-round"><div class="ub-round-label">Round of 32 — Pick your 16 winners</div><div class="ub-matches">';
+  r32.forEach(([tA,tB],i)=>{
+    const rA=quickSim(tA,tB,true,true);const pick=myBracketPicks.r32?.[i]||null;
+    const score=myBracketScores?.['r32_'+i]||'';
+    html+=`<div class="ub-match">
+      <div class="ub-match-label">Match ${i+1} · ${TGRP[tA]||'KO'}</div>
+      <div class="ub-pick-row">
+        <div class="ub-pick ${pick===tA?'selected':''}" onclick="ubPick('r32',${i},'${tA}',this)">${tA}<br><span style="font-size:10px;color:var(--muted);font-weight:400">Algo: ${rA.aPct}%</span></div>
+        <div class="ub-pick ${pick===tB?'selected':''}" onclick="ubPick('r32',${i},'${tB}',this)">${tB}<br><span style="font-size:10px;color:var(--muted);font-weight:400">Algo: ${rA.bPct}%</span></div>
+      </div>
+      <input class="ub-score-input" placeholder="Your score (e.g. 2-1)" value="${score}" onchange="ubScore('r32_${i}',this.value)">
+    </div>`;
+  });
+  html+='</div></div>';
+  // Show picked R16 matchups if R32 complete
+  const r32picks=Object.values(myBracketPicks.r32||{});
+  if(r32picks.length===16){
+    const r16matchups=[...Array(8)].map((_,i)=>[r32picks[i*2],r32picks[i*2+1]]);
+    html+='<div class="ub-round"><div class="ub-round-label">Round of 16 — Pick your 8 winners</div><div class="ub-matches">';
+    r16matchups.forEach(([tA,tB],i)=>{
+      if(!tA||!tB)return;
+      const rA=quickSim(tA,tB,true,true);const pick=myBracketPicks.r16?.[i]||null;
+      const score=myBracketScores?.['r16_'+i]||'';
+      html+=`<div class="ub-match">
+        <div class="ub-match-label">R16 Match ${i+1}</div>
+        <div class="ub-pick-row">
+          <div class="ub-pick ${pick===tA?'selected':''}" onclick="ubPick('r16',${i},'${tA}',this)">${tA}<br><span style="font-size:10px;color:var(--muted);font-weight:400">Algo: ${rA.aPct}%</span></div>
+          <div class="ub-pick ${pick===tB?'selected':''}" onclick="ubPick('r16',${i},'${tB}',this)">${tB}<br><span style="font-size:10px;color:var(--muted);font-weight:400">Algo: ${rA.bPct}%</span></div>
+        </div>
+        <input class="ub-score-input" placeholder="Your score (e.g. 2-1)" value="${score}" onchange="ubScore('r16_${i}',this.value)">
+      </div>`;
+    });
+    html+='</div></div>';
+    const r16picks=Object.values(myBracketPicks.r16||{});
+    if(r16picks.length===8){
+      const qfm=[...Array(4)].map((_,i)=>[r16picks[i*2],r16picks[i*2+1]]);
+      html+='<div class="ub-round"><div class="ub-round-label">Quarterfinals — Pick your 4 winners</div><div class="ub-matches">';
+      qfm.forEach(([tA,tB],i)=>{
+        if(!tA||!tB)return;
+        const rA=quickSim(tA,tB,true,true);const pick=myBracketPicks.qf?.[i]||null;const score=myBracketScores?.['qf_'+i]||'';
+        html+=`<div class="ub-match"><div class="ub-match-label">QF Match ${i+1}</div><div class="ub-pick-row"><div class="ub-pick ${pick===tA?'selected':''}" onclick="ubPick('qf',${i},'${tA}',this)">${tA}<br><span style="font-size:10px;color:var(--muted);font-weight:400">Algo: ${rA.aPct}%</span></div><div class="ub-pick ${pick===tB?'selected':''}" onclick="ubPick('qf',${i},'${tB}',this)">${tB}<br><span style="font-size:10px;color:var(--muted);font-weight:400">Algo: ${rA.bPct}%</span></div></div><input class="ub-score-input" placeholder="Your score" value="${score}" onchange="ubScore('qf_${i}',this.value)"></div>`;
+      });
+      html+='</div></div>';
+      const qfpicks=Object.values(myBracketPicks.qf||{});
+      if(qfpicks.length===4){
+        const sfm=[[qfpicks[0],qfpicks[1]],[qfpicks[2],qfpicks[3]]];
+        html+='<div class="ub-round"><div class="ub-round-label">Semifinals</div><div class="ub-matches">';
+        sfm.forEach(([tA,tB],i)=>{if(!tA||!tB)return;const rA=quickSim(tA,tB,true,true);const pick=myBracketPicks.sf?.[i]||null;const score=myBracketScores?.['sf_'+i]||'';html+=`<div class="ub-match"><div class="ub-match-label">SF Match ${i+1}</div><div class="ub-pick-row"><div class="ub-pick ${pick===tA?'selected':''}" onclick="ubPick('sf',${i},'${tA}',this)">${tA}<br><span style="font-size:10px;color:var(--muted);font-weight:400">Algo: ${rA.aPct}%</span></div><div class="ub-pick ${pick===tB?'selected':''}" onclick="ubPick('sf',${i},'${tB}',this)">${tB}<br><span style="font-size:10px;color:var(--muted);font-weight:400">Algo: ${rA.bPct}%</span></div></div><input class="ub-score-input" placeholder="Your score" value="${score}" onchange="ubScore('sf_${i}',this.value)"></div>`;});
+        html+='</div></div>';
+        const sfpicks=Object.values(myBracketPicks.sf||{});
+        if(sfpicks.length===2){
+          const fin=[[sfpicks[0],sfpicks[1]]];
+          html+='<div class="ub-round"><div class="ub-round-label">🏆 FINAL</div><div class="ub-matches">';
+          fin.forEach(([tA,tB],i)=>{if(!tA||!tB)return;const rA=quickSim(tA,tB,true,true);const pick=myBracketPicks.final?.[i]||null;const score=myBracketScores?.['final_'+i]||'';html+=`<div class="ub-match"><div class="ub-match-label">World Cup Final</div><div class="ub-pick-row"><div class="ub-pick ${pick===tA?'selected':''}" onclick="ubPick('final',${i},'${tA}',this)">${tA}<br><span style="font-size:10px;color:var(--muted);font-weight:400">Algo: ${rA.aPct}%</span></div><div class="ub-pick ${pick===tB?'selected':''}" onclick="ubPick('final',${i},'${tB}',this)">${tB}<br><span style="font-size:10px;color:var(--muted);font-weight:400">Algo: ${rA.bPct}%</span></div></div><input class="ub-score-input" placeholder="Final score" value="${score}" onchange="ubScore('final_${i}',this.value)"></div>`;});
+          html+='</div></div>';
+          const fPick=myBracketPicks.final?.[0];
+          if(fPick){
+            const algoSt={};Object.entries(GTEAMS).forEach(([g,teams])=>{algoSt[g]=simGroupRR(teams,false);});
+            const ab=buildBracket(algoSt,false);
+            html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px;background:var(--card2);border:1px solid var(--border);border-radius:4px;margin-top:8px"><div style="text-align:center"><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Your Champion</div><div style="font-family:\'Anton\',sans-serif;font-size:22px;color:var(--win)">'+fPick+'</div></div><div style="text-align:center"><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">Algorithm Champion</div><div style="font-family:\'Anton\',sans-serif;font-size:22px;color:var(--red)">'+ab.champ+'</div></div></div>';
+          }
+        }
+      }
+    }
+  }
+  c.innerHTML=html;
+}
+function ubPick(round,idx,team,el){
+  if(!myBracketPicks[round])myBracketPicks[round]={};
+  myBracketPicks[round][idx]=team;
+  saveBracket();
+  // Re-render to propagate picks to next round
+  renderMyBracket();
+}
+function ubScore(key,val){myBracketScores[key]=val;saveBracket();}
+function saveBracket(){try{localStorage.setItem('wc26_bracket',JSON.stringify({picks:myBracketPicks,scores:myBracketScores}));}catch(e){}}
+
+// Learning
+async function loadLearning(){
+  await loadLW();
+  const{data:wts}=await sb.from('algorithm_weights').select('*').order('weight_value',{ascending:false});
+  const el=document.getElementById('le-weights');
+  if(!wts||wts.length===0){el.innerHTML='<div class="loading">No data</div>';return;}
+  document.getElementById('le-sub').textContent=wts.some(w=>(w.times_adjusted||0)>0)?'Learning active — weights adjusted from results':'Waiting for results to start learning';
+  el.innerHTML=wts.map(w=>{const cur=parseFloat(w.weight_value),init=parseFloat(w.initial_value),diff=cur-init,pct=Math.round(cur*100),dc=diff>0.001?'up':diff<-0.001?'down':'flat',ds=diff>0.001?'▲ +'+(diff*100).toFixed(1)+'%':diff<-0.001?'▼ '+(diff*100).toFixed(1)+'%':'—';return'<div class="wt-row"><div style="font-size:13px">'+(WL[w.weight_name]||w.weight_name)+'</div><div class="wt-track"><div class="wt-fill" style="width:'+pct*2.5+'%"></div></div><div style="font-family:\'Anton\',sans-serif;font-size:15px;color:var(--red);text-align:right">'+pct+'%</div><div style="font-size:11px;font-weight:700;color:'+(dc==='up'?'var(--win)':dc==='down'?'var(--loss)':'var(--muted2)')+'">'+ds+'</div><div style="font-size:11px;color:var(--muted2);text-align:right">'+(w.times_adjusted||0)+'x</div></div>';}).join('');
+  const{data:errs}=await sb.from('prediction_errors').select('*,matches(team_a,team_b)').order('created_at',{ascending:false}).limit(20);
+  const eb=document.getElementById('le-errors');
+  if(!errs||errs.length===0){eb.innerHTML='<div class="empty" style="padding:20px">No errors logged yet</div>';}
+  else{eb.innerHTML=errs.map(e=>{const m=e.matches,mn=m?m.team_a+' vs '+m.team_b:'Unknown',pL=e.predicted_winner==='teamA'?m?.team_a:e.predicted_winner==='teamB'?m?.team_b:'Draw',aL=e.actual_winner==='teamA'?m?.team_a:e.actual_winner==='teamB'?m?.team_b:'Draw',wr=e.predicted_winner!==e.actual_winner;return'<div style="display:grid;grid-template-columns:1fr 80px 80px 120px 80px;padding:10px 16px;border-bottom:1px solid var(--border);gap:8px;font-size:13px"><div>'+mn+'</div><div style="color:'+(wr?'var(--loss)':'var(--win)')+'">'+pL+'</div><div style="color:var(--win)">'+aL+'</div><div style="font-size:11px;color:var(--muted)">'+(WL[e.dominant_factor]||'—')+'</div><div>'+(wr?'<span class="badge badge-red">Adj</span>':'<span class="badge badge-green">Correct</span>')+'</div></div>';}).join('');}
+  const wr=errs?errs.filter(e=>e.predicted_winner!==e.actual_winner).length:0,ri=errs?errs.length:0,acc=ri>0?Math.round(((ri-wr)/ri)*100):0;
+  const mAdj=[...wts].sort((a,b)=>(b.times_adjusted||0)-(a.times_adjusted||0))[0];
+  const mRed=[...wts].sort((a,b)=>(a.weight_value-a.initial_value)-(b.weight_value-b.initial_value))[0];
+  document.getElementById('le-ins-1').innerHTML='<div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);margin-bottom:6px">📈 Accuracy</div><div style="font-size:13px;line-height:1.6">'+(ri-wr)+' correct of '+ri+' — <strong>'+acc+'%</strong>. '+(acc>=60?'Performing well.':acc>=40?'Still calibrating.':'Needs more data.')+'</div>';
+  document.getElementById('le-ins-2').innerHTML='<div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);margin-bottom:6px">🔧 Most Adjusted</div><div style="font-size:13px;line-height:1.6">'+(mAdj&&(mAdj.times_adjusted||0)>0?'<strong>'+(WL[mAdj.weight_name])+'</strong> adjusted '+mAdj.times_adjusted+'x':'No adjustments yet.')+'</div>';
+  document.getElementById('le-ins-3').innerHTML='<div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);margin-bottom:6px">📉 Most Reduced</div><div style="font-size:13px;line-height:1.6">'+(mRed&&(parseFloat(mRed.weight_value)-parseFloat(mRed.initial_value))<-0.001?'<strong>'+(WL[mRed.weight_name])+'</strong> '+Math.round(mRed.initial_value*100)+'% → '+Math.round(mRed.weight_value*100)+'%':'All at default.')+'</div>';
+}
+async function resetWeights(){if(!confirm('Reset all weights?'))return;for(const[n,v]of Object.entries(DW)){await sb.from('algorithm_weights').update({weight_value:v,times_adjusted:0,last_adjusted:new Date().toISOString()}).eq('weight_name',n);}await loadLW();await loadLearning();toast('Weights reset');}
+
+// Stats
+async function loadStats(){
+  const{data:uP}=await sb.from('user_predictions').select('*,matches(team_a,team_b,actual_result,actual_score,group_name)').eq('user_id',CU.id).order('created_at',{ascending:false});
+  const el=document.getElementById('st-list');
+  if(!uP||uP.length===0){el.innerHTML='<div class="empty"><div style="font-size:32px;margin-bottom:10px">📊</div>No predictions yet — select a match in Algorithm tab</div>';return;}
+  el.innerHTML='';
+  const byDate={};uP.forEach(p=>{const m=p.matches;if(!m)return;const d=(p.created_at||'').substring(0,10);if(!byDate[d])byDate[d]=[];byDate[d].push(p);});
+  let totalPts=0,totalCorrect=0,totalGraded=0;
+  Object.keys(byDate).sort((a,b)=>b.localeCompare(a)).forEach(date=>{
+    const label=new Date(date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    el.innerHTML+='<div class="date-hdr">'+label+'</div>';
+    byDate[date].forEach(p=>{
+      if(!p.matches)return;
+      const m=p.matches;
+      const wL=p.predicted_winner==='teamA'?m.team_a:p.predicted_winner==='teamB'?m.team_b:'Draw';
+      const isPending=p.was_correct===null||p.was_correct===undefined;
+      const isCorrect=p.was_correct===true;
+      const exactScore=isCorrect&&p.predicted_score&&m.actual_score&&p.predicted_score.replace(/\s/g,'')===m.actual_score.replace(/\s/g,'');
+      const pts=isCorrect?(exactScore?3:1):0;
+      if(!isPending){totalGraded++;if(isCorrect)totalCorrect++;totalPts+=pts;}
+      const statusBadge=isPending?'<span class="badge badge-gray">Pending</span>':isCorrect?'<span class="badge badge-green">✓ '+pts+'pt'+(pts!==1?'s':'')+'</span>':'<span class="badge badge-red">✗ 0pts</span>';
+      el.innerHTML+='<div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-left:3px solid var(--red);border-radius:4px;margin-bottom:5px">'+
+        '<div style="text-align:right;font-weight:700;font-size:13px">'+m.team_a+'</div>'+
+        '<div style="text-align:center;font-family:\'Anton\',sans-serif;font-size:16px;color:var(--red);white-space:nowrap;padding:0 6px">'+(m.actual_score||'VS')+'</div>'+
+        '<div style="font-weight:700;font-size:13px">'+m.team_b+'</div>'+
+      '</div>'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;padding:0 14px 10px;margin-top:-9px;margin-bottom:5px;font-size:12px;color:var(--muted)">'+
+        '<span>Your pick: <strong style="color:var(--text)">'+wL+(p.predicted_score?' ('+p.predicted_score+')':'')+'</strong></span>'+
+        statusBadge+
+      '</div>';
+    });
+    el.innerHTML+='<div style="margin-bottom:10px"></div>';
+  });
+}
+
+// Modals
+let editMatchId=null;
+function openEditM(id){const m=_mc[id];if(!m){toast('Not found','error');return;}editMatchId=id;document.getElementById('edit-label').textContent=m.team_a+' vs '+m.team_b;document.getElementById('edit-score').value=m.actual_score||'';document.getElementById('edit-notes').value=m.match_notes||'';document.getElementById('edit-msg').innerHTML='';const sel=document.getElementById('edit-winner');for(let i=0;i<sel.options.length;i++){if(sel.options[i].value===m.actual_result){sel.selectedIndex=i;break;}}document.getElementById('edit-modal').classList.add('open');}
+async function saveEdit(){
+  const score=document.getElementById('edit-score').value,winner=document.getElementById('edit-winner').value,notes=document.getElementById('edit-notes').value;
+  if(!score){document.getElementById('edit-msg').innerHTML='<div class="msg msg-error">Score required</div>';return;}
+  const{error}=await sb.from('matches').update({actual_score:score,actual_result:winner,match_notes:notes||null,is_completed:true}).eq('id',editMatchId);
+  if(error){document.getElementById('edit-msg').innerHTML='<div class="msg msg-error">'+error.message+'</div>';return;}
+  await gradeMatchPredictions(editMatchId,winner);
+  closeModal('edit-modal');toast('Updated!');await loadResults();await loadDashboard();
+}
+async function openDetail(id){
+  document.getElementById('detail-modal').classList.add('open');
+  document.getElementById('detail-content').innerHTML='<div class="loading">Loading...</div>';
+  const[{data:m},{data:aP},{data:uP}]=await Promise.all([sb.from('matches').select('*').eq('id',id).single(),sb.from('algorithm_predictions').select('*').eq('match_id',id).maybeSingle(),sb.from('user_predictions').select('*').eq('match_id',id).eq('user_id',CU.id).maybeSingle()]);
+  if(!m){document.getElementById('detail-content').innerHTML='<div class="empty">Not found</div>';return;}
+  const aL=m.actual_result==='teamA'?m.team_a:m.actual_result==='teamB'?m.team_b:'Draw';
+  const apL=aP?(aP.predicted_winner==='teamA'?m.team_a:aP.predicted_winner==='teamB'?m.team_b:'Draw'):'—';
+  const upL=uP?(uP.predicted_winner==='teamA'?m.team_a:uP.predicted_winner==='teamB'?m.team_b:'Draw'):'—';
+  const[sA,sB]=(m.actual_score||'—|—').split('-');
+  document.getElementById('detail-content').innerHTML='<div class="modal-title">'+m.team_a+' vs '+m.team_b+'</div><div style="display:flex;justify-content:center;gap:24px;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid var(--border)"><div style="text-align:center"><div style="font-size:12px;color:var(--muted)">'+m.team_a+'</div><div style="font-family:\'Anton\',sans-serif;font-size:44px;color:var(--red);line-height:1">'+(sA||'—')+'</div></div><div style="font-size:12px;font-weight:700;color:var(--muted2);align-self:center">FINAL</div><div style="text-align:center"><div style="font-size:12px;color:var(--muted)">'+m.team_b+'</div><div style="font-family:\'Anton\',sans-serif;font-size:44px;color:var(--red);line-height:1">'+(sB||'—')+'</div></div></div>'+(aP?'<div style="margin-bottom:14px"><div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Algorithm Prediction</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px"><div class="sc"><div class="sc-label">'+m.team_a+'</div><div class="sc-val">'+aP.team_a_win_pct+'%</div></div><div class="sc"><div class="sc-label">Draw</div><div class="sc-val">'+aP.draw_pct+'%</div></div><div class="sc"><div class="sc-label">'+m.team_b+'</div><div class="sc-val">'+aP.team_b_win_pct+'%</div></div></div><div style="display:flex;gap:6px;align-items:center">Picked: <strong>'+apL+'</strong> '+(aP.was_correct?'<span class="badge badge-green">✓ Correct</span>':'<span class="badge badge-red">✗ Wrong</span>')+'</div></div>':'<div style="color:var(--muted);font-size:13px;margin-bottom:14px">No algorithm prediction saved.</div>')+(uP?'<div style="margin-bottom:14px"><div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Your Prediction</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">You picked: <strong>'+upL+'</strong>'+(uP.predicted_score?'<span class="badge badge-gray">'+uP.predicted_score+'</span>':'')+(uP.was_correct?'<span class="badge badge-green">✓</span>':'<span class="badge badge-red">✗</span>')+'<span style="color:var(--muted)">Conf: '+'★'.repeat(uP.confidence_level||0)+'</span></div></div>':'<div style="color:var(--muted);font-size:13px;margin-bottom:14px">No prediction saved.</div>')+(m.match_notes?'<div style="background:var(--card2);border-left:3px solid var(--red);padding:12px 14px;border-radius:0 3px 3px 0;font-size:13px;line-height:1.6;margin-top:4px"><div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px">📋 Match Report</div>'+m.match_notes+'</div>':'')+'<div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap"><span class="badge badge-red">'+(m.group_name||'—')+'</span><span class="badge badge-gray">Winner: '+aL+'</span></div>';
+}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+// Learning engine
+async function gradeMatchPredictions(matchId,actualWinner){
+  // Grade algorithm prediction (always safe to re-run, idempotent)
+  const{data:aP}=await sb.from('algorithm_predictions').select('*').eq('match_id',matchId).maybeSingle();
+  if(aP){
+    await sb.from('algorithm_predictions').update({was_correct:aP.predicted_winner===actualWinner}).eq('id',aP.id);
+  }
+  // Grade user prediction (always safe to re-run, idempotent)
+  const{data:uP}=await sb.from('user_predictions').select('*').eq('match_id',matchId).maybeSingle();
+  if(uP){
+    await sb.from('user_predictions').update({was_correct:uP.predicted_winner===actualWinner}).eq('id',uP.id);
+  }
+  // Run learning engine ONLY if this match hasn't already been processed (prevents duplicate weight adjustments on repeated logins)
+  const{data:existingError}=await sb.from('prediction_errors').select('id').eq('match_id',matchId).maybeSingle();
+  if(!existingError){
+    await runLE(matchId,actualWinner);
+  }
+}
+
+async function runLE(matchId,actualWinner){
+  const{data:aP}=await sb.from('algorithm_predictions').select('*').eq('match_id',matchId).maybeSingle();if(!aP)return;
+  const wasWrong=aP.predicted_winner!==actualWinner;const domF=wasWrong?getDomF(aP,actualWinner):'squad_quality';
+  await sb.from('prediction_errors').insert({match_id:matchId,predicted_winner:aP.predicted_winner,actual_winner:actualWinner,error_margin:0.5,dominant_factor:domF,weight_adjustment_made:wasWrong});
+  if(!wasWrong)return;
+  const{data:wts}=await sb.from('algorithm_weights').select('*');if(!wts)return;
+  const ADJ=0.015,MIN=0.05,MAX=0.40;let upd={};wts.forEach(w=>{upd[w.weight_name]=parseFloat(w.weight_value);});
+  if(upd[domF])upd[domF]=Math.max(MIN,upd[domF]-ADJ);
+  const cf=getCF(actualWinner,aP);if(cf&&upd[cf])upd[cf]=Math.min(MAX,upd[cf]+ADJ*0.5);
+  const tot=Object.values(upd).reduce((a,b)=>a+b,0);Object.keys(upd).forEach(k=>{upd[k]=upd[k]/tot;});
+  for(const[name,value]of Object.entries(upd)){const ex=wts.find(w=>w.weight_name===name);if(ex)await sb.from('algorithm_weights').update({weight_value:value,times_adjusted:(ex.times_adjusted||0)+(name===domF?1:0),last_adjusted:new Date().toISOString()}).eq('weight_name',name);}
+  await loadLW();
+}
+function getDomF(aP,aw){if((aP.predicted_winner==='teamA'||aP.predicted_winner==='teamB')&&aw==='draw')return'tactical_matchup';if(aP.predicted_winner==='draw'&&aw!=='draw')return'tournament_form';if(aP.team_a_win_pct>60&&aw==='teamB')return'squad_quality';if(aP.team_b_win_pct>60&&aw==='teamA')return'squad_quality';return'pressure_context';}
+function getCF(aw,aP){if(aw==='draw')return'tactical_matchup';if(aw!==aP.predicted_winner)return'tournament_form';return'pressure_context';}
+
+// Session
+async function checkSession(){const{data:{session}}=await sb.auth.getSession();if(session)initApp(session.user);}
+selConf(3);
+checkSession();
+</script>
+</body>
+</html>
