@@ -697,6 +697,8 @@ function runAlgoAuto(tA,tB,matchId,isKO){
   const r=calcAlgoCore(tA,tB,ctxA.form,ctxB.form,ctxA.pressure,ctxB.pressure,liveW||DW,isKO,ctxA,ctxB);
   if(!r){toast('Team profiles not found','error');return;}
   lastAlgoR=r;selMid=matchId;selTA=tA;selTB=tB;selKO=isKO;
+  // Auto-save algorithm prediction immediately — no manual button needed
+  sb.from('algorithm_predictions').upsert({match_id:matchId,team_a_win_pct:r.aPct,draw_pct:r.dPct,team_b_win_pct:r.bPct,predicted_winner:r.pw,predicted_score:r.ps,retroactive:false},{onConflict:'match_id'}).then(({error})=>{if(!error)console.log('Algo prediction auto-saved for',tA,'vs',tB);});
   
   const uL=liveW&&Object.keys(liveW).some(k=>Math.abs((liveW[k]||DW[k])-DW[k])>0.005);
   document.getElementById('algo-result').innerHTML=`
@@ -773,7 +775,7 @@ async function syncAll(){
   await sb.from('matches').delete().eq('team_a','Portugal').eq('team_b','Jordan');
   await sb.from('matches').delete().eq('team_a','Jordan').eq('team_b','Portugal');
 
-  const{data:ex}=await sb.from('matches').select('id,team_a,team_b,is_completed,match_date');
+  const{data:ex}=await sb.from('matches').select('id,team_a,team_b,is_completed,match_date,actual_score');
   const exMap={};(ex||[]).forEach(m=>{exMap[m.team_a+'|'+m.team_b]=m;});
   const schedMap={};SCHED.forEach(([tA,tB,grp,date])=>{schedMap[tA+'|'+tB]=date;schedMap[tB+'|'+tA]=date;});
   const validPairs=new Set();SCHED.forEach(([tA,tB])=>{validPairs.add(tA+'|'+tB);validPairs.add(tB+'|'+tA);});
@@ -803,13 +805,23 @@ async function syncAll(){
     const e=exMap[k]||exMap[tB+'|'+tA];
     const schedDate=schedMap[k]||null;
     if(e&&!e.is_completed){
+      // Not yet complete — mark it complete
       const upd={actual_score:score,actual_result:winner,is_completed:true,match_notes:notes};
+      if(!e.match_date&&schedDate)upd.match_date=schedDate;
+      await sb.from('matches').update(upd).eq('team_a',tA).eq('team_b',tB);
+      if(e.id)await gradeMatchPredictions(e.id,winner);
+    } else if(e&&e.is_completed&&e.actual_score!==score){
+      // Already marked complete but score is wrong — fix it
+      const upd={actual_score:score,actual_result:winner,match_notes:notes};
       if(!e.match_date&&schedDate)upd.match_date=schedDate;
       await sb.from('matches').update(upd).eq('team_a',tA).eq('team_b',tB);
       if(e.id)await gradeMatchPredictions(e.id,winner);
     } else if(!e){
       const{data:inserted}=await sb.from('matches').insert({team_a:tA,team_b:tB,group_name:TGRP[tA]||'',match_date:schedDate,is_completed:true,actual_score:score,actual_result:winner,match_notes:notes}).select('id').single();
       if(inserted)await gradeMatchPredictions(inserted.id,winner);
+    } else {
+      // Already correct — just make sure predictions are graded
+      if(e.id)await gradeMatchPredictions(e.id,winner);
     }
   }
   // Backfill any existing rows that are missing match_date — check both name orders
@@ -970,14 +982,22 @@ async function renderLive(){
   const{data:live}=await sb.from('live_matches').select('*').in('status',['1H','HT','2H','ET','LIVE']).order('last_updated',{ascending:false});
   const c=document.getElementById('live-section');if(!c)return;
   if(!live||live.length===0){c.innerHTML='';return;}
-  // Cross-check against matches table — if a "live" row's match is already completed, it's stale; clean it up and exclude it
+
+  // Build a set of all teams we KNOW have finished (from hardcoded KNOWN results)
+  const knownFinished=new Set();
+  KNOWN.forEach(([tA,tB])=>{knownFinished.add(tA+'|'+tB);knownFinished.add(tB+'|'+tA);});
+
+  // Also cross-check completed matches from DB
   const{data:completedCheck}=await sb.from('matches').select('team_a,team_b').eq('is_completed',true);
-  const completedSet=new Set();
-  (completedCheck||[]).forEach(m=>{completedSet.add(m.team_a+'|'+m.team_b);completedSet.add(m.team_b+'|'+m.team_a);});
+  (completedCheck||[]).forEach(m=>{knownFinished.add(m.team_a+'|'+m.team_b);knownFinished.add(m.team_b+'|'+m.team_a);});
+
+  const now=Date.now();
   const trulyLive=[];
   for(const m of live){
-    if(completedSet.has(m.team_a+'|'+m.team_b)){
-      // Stale row — match already finished, remove it
+    const key=m.team_a+'|'+m.team_b;
+    const staleByTime=(now-new Date(m.last_updated).getTime())>3*60*60*1000; // >3 hours old
+    const staleByResult=knownFinished.has(key);
+    if(staleByTime||staleByResult){
       await sb.from('live_matches').delete().eq('team_a',m.team_a).eq('team_b',m.team_b);
     } else {
       trulyLive.push(m);
